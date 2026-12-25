@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Loader, MapPinned } from "lucide-react";
+import { Check, Loader } from "lucide-react";
 
 type TripPlanSkeletonProps = {
   destination?: string | null;
@@ -61,27 +61,19 @@ export function TripPlanSkeleton({ destination, duration }: TripPlanSkeletonProp
     : Math.round(((activeStep + 0.35) / steps.length) * 100);
 
   return (
-    <div className="flex h-full min-h-[60vh] flex-col rounded-[1.6rem] border border-border/70 bg-card/85 p-5 shadow-sm md:p-6">
-      <div className="mb-5 flex items-start gap-3">
-        <div className="rounded-2xl bg-primary/10 p-2.5 text-primary">
-          <MapPinned className="h-5 w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Building itinerary</p>
-          <h2 className="mt-1 text-2xl font-semibold">Putting together {place}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Viora is assembling hotels, daily stops, and the map for this trip.
-          </p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary transition-all duration-700"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+    <div className="flex h-full min-h-[60vh] flex-col rounded-2xl border border-border/70 bg-card p-5 md:p-6">
+      <div className="mb-5">
+        <p className="text-sm font-medium text-primary">Building itinerary</p>
+        <h2 className="mt-1 text-2xl font-semibold">Putting together {place}</h2>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-all duration-700"
+            style={{ width: `${progress}%` }}
+          />
         </div>
       </div>
 
-      <ol className="mb-6 space-y-2">
+      <ol className="mb-6 space-y-1.5">
         {steps.map((step, index) => {
           const done = index < activeStep;
           const current = index === activeStep;
@@ -89,8 +81,8 @@ export function TripPlanSkeleton({ destination, duration }: TripPlanSkeletonProp
           return (
             <li
               key={step}
-              className={`flex items-center gap-3 rounded-2xl px-3 py-2 text-sm ${
-                current ? "bg-primary/10 text-foreground" : "text-muted-foreground"
+              className={`flex items-center gap-3 px-1 py-1.5 text-sm ${
+                current ? "text-foreground" : "text-muted-foreground"
               }`}
             >
               <span
@@ -106,22 +98,11 @@ export function TripPlanSkeleton({ destination, duration }: TripPlanSkeletonProp
         })}
       </ol>
 
-      <div className="grid flex-1 gap-4">
-        <div className="h-40 animate-pulse rounded-2xl bg-muted/80" />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="h-16 animate-pulse rounded-2xl bg-muted/70" />
-          ))}
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="h-36 animate-pulse rounded-2xl bg-muted/70" />
-          <div className="h-36 animate-pulse rounded-2xl bg-muted/70" />
-        </div>
-        <div className="space-y-3">
-          <div className="h-5 w-40 animate-pulse rounded-full bg-muted" />
-          <div className="h-24 animate-pulse rounded-2xl bg-muted/70" />
-          <div className="h-24 animate-pulse rounded-2xl bg-muted/70" />
-        </div>
+      <div className="grid flex-1 gap-3">
+        <div className="h-36 animate-pulse rounded-2xl bg-muted/80" />
+        <div className="h-28 animate-pulse rounded-2xl bg-muted/70" />
+        <div className="h-24 animate-pulse rounded-2xl bg-muted/70" />
+        <div className="h-24 animate-pulse rounded-2xl bg-muted/70" />
       </div>
     </div>
   );

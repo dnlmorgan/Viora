@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { TripPlanPanel } from "@/components/trip/TripPlanPanel";
+import { PageShell } from "@/components/layout/PageShell";
 import { usePlannerUser } from "@/hooks/usePlannerUser";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { TripPlan } from "@/lib/trip-types";
@@ -34,16 +35,16 @@ export default function ViewTripPage({
 
   if (!isLoaded || trip === undefined) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <div className="h-[70vh] animate-pulse rounded-[1.6rem] bg-muted/70" />
-      </div>
+      <PageShell className="py-8">
+        <div className="h-[70vh] animate-pulse rounded-2xl bg-muted/70" />
+      </PageShell>
     );
   }
 
   if (!trip) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold">Trip not found</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Trip not found</h1>
         <p className="mt-2 text-muted-foreground">
           This itinerary is unavailable or belongs to another account.
         </p>
@@ -95,20 +96,19 @@ export default function ViewTripPage({
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="no-print mb-6">
+    <PageShell className="py-8">
+      <div className="no-print mb-5">
         <Link href="/my-trips" className="text-sm font-medium text-primary hover:underline">
           Back to My Trips
         </Link>
       </div>
       <TripPlanPanel
         tripPlan={tripPlan}
-        tripId={trip._id}
         shareId={shareId ?? (trip.isPublic ? trip.shareId : null)}
         onShare={handleShare}
         onRefine={handleRefine}
         refining={refining}
       />
-    </div>
+    </PageShell>
   );
 }

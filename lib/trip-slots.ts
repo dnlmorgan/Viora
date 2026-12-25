@@ -281,6 +281,35 @@ export function slotsAreComplete(slots: TripSlots) {
   return missingRequiredSlots(slots).length === 0;
 }
 
+export function plannerReply(slots: TripSlots): { resp: string; ui: PlannerUi } {
+  const step = nextPlannerStep(slots);
+  if (slotsAreComplete(slots)) {
+    return { resp: step.question, ui: step.ui };
+  }
+
+  const known = [slots.destination, slots.duration, slots.groupSize, slots.budget].filter(Boolean);
+  const resp = known.length
+    ? `Got it${slots.destination ? ` — ${slots.destination}` : ""}${
+        slots.duration ? `, ${slots.duration.toLowerCase()}` : ""
+      }. ${step.question}`
+    : step.question;
+
+  return { resp, ui: step.ui };
+}
+
+export function resolveLocalSlots(messages: ChatMessage[], current: TripSlots = EMPTY_SLOTS): TripSlots {
+  let slots = mergeSlots(current, extractSlotsFromMessages(messages));
+  if (!slots.destination) {
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      if (messages[index]?.role !== "user") continue;
+      const bare = maybeBareDestination(messages[index].content);
+      if (bare) slots = { ...slots, destination: bare };
+      break;
+    }
+  }
+  return slots;
+}
+
 export function normalizeSlots(value: unknown): TripSlots {
   const raw = (value ?? {}) as Record<string, unknown>;
   return {

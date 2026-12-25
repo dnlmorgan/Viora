@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ConvexClientProvider } from "./ConvexClientProvider";
@@ -15,7 +15,6 @@ export const metadata: Metadata = {
 };
 
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-sans" });
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-display" });
 
 export default function RootLayout({
   children,
@@ -23,11 +22,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
-      <html lang="en">
-        <body
-          className={`${outfit.variable} ${fraunces.variable} ${outfit.className} min-h-screen bg-background font-sans antialiased`}
-        >
+    <ClerkProvider
+      appearance={{
+        variables: {
+          fontFamily: "var(--font-sans), ui-sans-serif, system-ui, sans-serif",
+        },
+      }}
+    >
+      <html lang="en" className={`${outfit.variable} ${outfit.className} font-sans`}>
+        <body className="min-h-screen bg-background font-sans antialiased">
           <ConvexClientProvider>{children}</ConvexClientProvider>
         </body>
       </html>

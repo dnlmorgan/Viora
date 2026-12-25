@@ -100,8 +100,8 @@ export default function CreateTripClient() {
     <div
       className={`mx-auto transition-all duration-500 ease-out ${
         showWorkspace
-          ? "grid max-w-7xl grid-cols-1 gap-5 p-4 lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)] lg:p-6"
-          : "flex max-w-2xl flex-col p-4 lg:py-8"
+          ? "grid max-w-6xl grid-cols-1 gap-5 p-4 lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)] lg:p-6"
+          : "flex max-w-xl flex-col px-4 py-6 lg:py-10"
       }`}
     >
       <div className="no-print min-w-0">

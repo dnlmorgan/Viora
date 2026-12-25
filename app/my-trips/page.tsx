@@ -5,7 +5,8 @@ import { useMutation, useQuery } from "convex/react";
 import { CalendarDays, MapPin, Trash2, Users, Wallet } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
-import { destinationImage } from "@/lib/destination-images";
+import { DestinationPhoto } from "@/components/trip/DestinationPhoto";
+import { PageHeader, PageShell } from "@/components/layout/PageShell";
 import { usePlannerUser } from "@/hooks/usePlannerUser";
 import type { Id } from "@/convex/_generated/dataModel";
 
@@ -19,31 +20,28 @@ export default function MyTripsPage() {
 
   if (!isLoaded || (email && trips === undefined)) {
     return (
-      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-12 md:grid-cols-2">
+      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-10 md:grid-cols-2">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="h-72 animate-pulse rounded-[1.6rem] bg-muted/70" />
+          <div key={index} className="h-72 animate-pulse rounded-2xl bg-muted/70" />
         ))}
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Library</p>
-          <h1 className="mt-2 text-4xl font-semibold">My Trips</h1>
-          <p className="mt-2 text-muted-foreground">
-            Revisit saved itineraries, maps, and hotel recommendations.
-          </p>
-        </div>
-        <Link href="/create-new-trip">
-          <Button>Create New Trip</Button>
-        </Link>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="My Trips"
+        description="Saved itineraries, maps, and hotel recommendations."
+        action={
+          <Link href="/create-new-trip">
+            <Button>New trip</Button>
+          </Link>
+        }
+      />
 
       {!trips?.length ? (
-        <div className="rounded-[1.6rem] border border-dashed border-border/80 bg-card/60 px-6 py-16 text-center">
+        <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 px-6 py-16 text-center">
           <h2 className="text-2xl font-semibold">No saved trips yet</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Generate your first itinerary and it will show up here.
@@ -57,20 +55,18 @@ export default function MyTripsPage() {
           {trips.map((trip) => (
             <article
               key={trip._id}
-              className="overflow-hidden rounded-[1.6rem] border border-border/70 bg-card shadow-sm transition-shadow hover:shadow-md"
+              className="overflow-hidden rounded-2xl border border-border/70 bg-card"
             >
               <Link href={`/view-trip/${trip._id}`} className="block">
                 <div className="relative h-40">
-                  <img
-                    src={destinationImage(trip.destination)}
+                  <DestinationPhoto
+                    destination={trip.destination}
                     alt={trip.destination}
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/80">
-                      {trip.duration}
-                    </p>
+                    <p className="text-sm text-white/80">{trip.duration}</p>
                     <h2 className="mt-1 text-2xl font-semibold">{trip.destination}</h2>
                   </div>
                 </div>
@@ -115,13 +111,13 @@ export default function MyTripsPage() {
                   </span>
                 </div>
                 <Link href={`/view-trip/${trip._id}`} className="mt-5 inline-block">
-                  <Button>View Trip</Button>
+                  <Button>View trip</Button>
                 </Link>
               </div>
             </article>
           ))}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

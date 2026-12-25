@@ -15,9 +15,10 @@ import FinalUI from "./FinalUI";
 import type { ChatMessage, TripPlan } from "@/lib/trip-types";
 import {
   EMPTY_SLOTS,
-  extractSlotsFromMessages,
   mergeSlots,
   normalizeSlots,
+  plannerReply,
+  resolveLocalSlots,
   slotsAreComplete,
   type TripSlots,
 } from "@/lib/trip-slots";
@@ -117,7 +118,7 @@ function ChatBox({
   const askPlanner = async (history: ChatMessage[]) => {
     setLoading(true);
     try {
-      const localSlots = mergeSlots(slotsRef.current, extractSlotsFromMessages(history));
+      const localSlots = resolveLocalSlots(history, slotsRef.current);
       const result = await axios.post("/api/aimodel", {
         messages: history,
         slots: localSlots,
@@ -178,12 +179,9 @@ function ChatBox({
     messagesRef.current = nextMessages;
     setMessages(nextMessages);
     setUserInput("");
-    const localSlots = mergeSlots(slotsRef.current, extractSlotsFromMessages(nextMessages));
+    const localSlots = resolveLocalSlots(nextMessages, slotsRef.current);
     slotsRef.current = localSlots;
     setSlots(localSlots);
-    if (!tripReady && slotsAreComplete(localSlots)) {
-      onGeneratingChange?.(true);
-    }
 
     if (tripReady && onRefine) {
       setLoading(true);
@@ -210,6 +208,25 @@ function ChatBox({
         setLoading(false);
         sendingRef.current = false;
       }
+      return;
+    }
+
+    if (localSlots.destination) {
+      const reply = plannerReply(localSlots);
+      const assistantReply: ChatMessage = {
+        role: "assistant",
+        content: reply.resp,
+        ui: reply.ui ?? undefined,
+      };
+      const updatedMessages = [...nextMessages, assistantReply];
+      messagesRef.current = updatedMessages;
+      setMessages(updatedMessages);
+
+      if (slotsAreComplete(localSlots)) {
+        onGeneratingChange?.(true);
+        await generateTripPlan(updatedMessages, localSlots);
+      }
+      sendingRef.current = false;
       return;
     }
 
@@ -261,6 +278,27 @@ function ChatBox({
         setLoading(false);
         sendingRef.current = false;
       }
+      return;
+    }
+
+    const localSlots = resolveLocalSlots(history, slotsRef.current);
+    slotsRef.current = localSlots;
+    setSlots(localSlots);
+    if (localSlots.destination) {
+      const reply = plannerReply(localSlots);
+      const assistantReply: ChatMessage = {
+        role: "assistant",
+        content: reply.resp,
+        ui: reply.ui ?? undefined,
+      };
+      const updatedMessages = [...history, assistantReply];
+      messagesRef.current = updatedMessages;
+      setMessages(updatedMessages);
+      if (slotsAreComplete(localSlots)) {
+        onGeneratingChange?.(true);
+        await generateTripPlan(updatedMessages, localSlots);
+      }
+      sendingRef.current = false;
       return;
     }
 
@@ -328,41 +366,69 @@ function ChatBox({
   };
 
   const showProgress = messages.length > 0 && !tripReady;
+  const isEmpty = messages.length === 0 && !loading && !generatingItinerary;
 
   return (
-    <div className="flex h-[calc(100vh-7.5rem)] flex-col rounded-[1.6rem] border border-border/70 bg-card/80 shadow-sm">
-      <div className="border-b border-border/60 px-5 py-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Planner chat</p>
-        <h1 className="mt-1 text-xl font-semibold">
-          {tripReady ? "Adjust the trip if you want" : "Tell Viora about the trip"}
-        </h1>
-        {showProgress && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {SLOT_LABELS.map((item) => {
-              const value = slots[item.key];
-              return (
-                <span
-                  key={item.key}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-                    value ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {value ? <Check className="h-3 w-3" /> : null}
-                  {value ? `${item.label}: ${value}` : item.label}
-                </span>
-              );
-            })}
-          </div>
-        )}
-      </div>
-      {messages?.length === 0 && (
-        <EmptyBoxState
-          onSelectOption={(value: string) => {
-            void onSend(value);
-          }}
-        />
+    <div
+      className={`flex h-[calc(100vh-6.5rem)] flex-col ${
+        isEmpty ? "" : "rounded-2xl border border-border/70 bg-card"
+      }`}
+    >
+      {!isEmpty && (
+        <div className="border-b border-border/60 px-5 py-4">
+          <h1 className="text-lg font-semibold">
+            {tripReady ? "Adjust the trip if you want" : "Tell Viora about the trip"}
+          </h1>
+          {showProgress && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {SLOT_LABELS.map((item) => {
+                const value = slots[item.key];
+                return (
+                  <span
+                    key={item.key}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
+                      value ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {value ? <Check className="h-3 w-3" /> : null}
+                    {value ? `${item.label}: ${value}` : item.label}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
-      <section className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      {isEmpty && (
+        <div className="flex flex-1 flex-col justify-center overflow-hidden px-2">
+          <EmptyBoxState
+            onSelectOption={(value: string) => {
+              void onSend(value);
+            }}
+          />
+          <div className="mx-auto mt-4 w-full max-w-md">
+            <div className="flex items-end gap-2 rounded-2xl border border-border bg-background p-2 transition-all focus-within:ring-2 focus-within:ring-primary/20">
+              <Textarea
+                placeholder="Banff, Tokyo, or a weekend away..."
+                className="min-h-11 max-h-28 w-full resize-none border-none bg-transparent text-base shadow-none focus-visible:ring-0"
+                onChange={(event) => setUserInput(event.target.value ?? "")}
+                onKeyDown={handleKeyDown}
+                value={userInput}
+                disabled={busy}
+              />
+              <Button
+                type="button"
+                size={"icon"}
+                onClick={() => void onSend()}
+                disabled={busy || !userInput.trim()}
+              >
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      <section className={`${isEmpty ? "hidden" : "flex-1 space-y-4 overflow-y-auto px-4 py-4"}`}>
         {messages.map((msg: ChatMessage, index) => {
           const nextMessage = messages[index + 1];
           const hasUserResponseFollowing = nextMessage?.role === "user";
@@ -423,31 +489,32 @@ function ChatBox({
         <div ref={bottomRef} />
       </section>
 
-      <section className="border-t border-border/60 p-3">
-        <div className="relative rounded-2xl border border-border/70 bg-background p-3 transition-all focus-within:ring-2 focus-within:ring-primary/20">
-          <Textarea
-            placeholder={
-              tripReady
-                ? "Tell me what to change, like more food stops or a lighter day 2..."
-                : "Add a destination, dates, budget, or anything else..."
-            }
-            className="h-20 w-full resize-none border-none bg-transparent pr-12 text-base shadow-none focus-visible:ring-0"
-            onChange={(event) => setUserInput(event.target.value ?? "")}
-            onKeyDown={handleKeyDown}
-            value={userInput}
-            disabled={busy}
-          />
-          <Button
-            type="button"
-            size={"icon"}
-            onClick={() => void onSend()}
-            disabled={busy || !userInput.trim()}
-            className="absolute bottom-3 right-3"
-          >
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
-      </section>
+      {!isEmpty && (
+        <section className="border-t border-border/60 p-3">
+          <div className="flex items-end gap-2 rounded-2xl border border-border bg-background p-2 transition-all focus-within:ring-2 focus-within:ring-primary/20">
+            <Textarea
+              placeholder={
+                tripReady
+                  ? "Tell me what to change..."
+                  : "Add a destination, dates, budget, or anything else..."
+              }
+              className="min-h-11 max-h-28 w-full resize-none border-none bg-transparent text-base shadow-none focus-visible:ring-0"
+              onChange={(event) => setUserInput(event.target.value ?? "")}
+              onKeyDown={handleKeyDown}
+              value={userInput}
+              disabled={busy}
+            />
+            <Button
+              type="button"
+              size={"icon"}
+              onClick={() => void onSend()}
+              disabled={busy || !userInput.trim()}
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

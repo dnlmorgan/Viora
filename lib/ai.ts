@@ -23,6 +23,7 @@ export async function completeWithFallback(options: {
   system: string;
   messages: { role: string; content: string }[];
   temperature?: number;
+  maxTokens?: number;
 }) {
   let lastError: unknown = null;
 
@@ -38,6 +39,7 @@ export async function completeWithFallback(options: {
           })),
         ],
         temperature: options.temperature ?? 0.7,
+        ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
       });
 
       if ((completion as { error?: unknown })?.error) {

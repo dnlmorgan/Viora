@@ -1,28 +1,20 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  CalendarDays,
-  Clock3,
-  MapPin,
-  Printer,
-  Share2,
-  Ticket,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { MapPin, Printer, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { DestinationPhoto } from "@/components/trip/DestinationPhoto";
 import { PlaceImage } from "@/components/trip/PlaceImage";
 import { TripMap } from "@/components/trip/TripMap";
 import { TripPlanSkeleton } from "@/components/trip/TripPlanSkeleton";
-import { destinationImage } from "@/lib/destination-images";
 import type { TripPlan } from "@/lib/trip-types";
 import {
   collectMapMarkers,
+  directionsUrl,
   isValidCoordinate,
-  transitDirectionsUrl,
+  type TravelMode,
 } from "@/lib/trip-utils";
 
 type TripPlanPanelProps = {
@@ -49,6 +41,7 @@ export function TripPlanPanel({
   refining = false,
 }: TripPlanPanelProps) {
   const [selectedDay, setSelectedDay] = useState<number | "all">("all");
+  const [travelMode, setTravelMode] = useState<TravelMode>("walking");
   const [refineText, setRefineText] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -63,7 +56,7 @@ export function TripPlanPanel({
 
   if (!tripPlan) {
     return (
-      <div className="flex h-full min-h-[60vh] flex-col items-center justify-center rounded-[1.6rem] border border-dashed border-border/80 bg-card/50 p-8 text-center">
+      <div className="flex h-full min-h-[60vh] flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-card/50 p-8 text-center">
         <div className="mb-4 rounded-2xl bg-primary/10 p-3 text-primary">
           <MapPin className="h-7 w-7" />
         </div>
@@ -94,229 +87,228 @@ export function TripPlanPanel({
   };
 
   return (
-    <div className="trip-print-area overflow-hidden rounded-[1.6rem] border border-border/70 bg-card/85 shadow-sm">
+    <div className="trip-print-area overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="relative h-44 md:h-52">
-        <img
-          src={destinationImage(tripPlan.destination)}
+        <DestinationPhoto
+          destination={tripPlan.destination}
           alt={tripPlan.destination}
           className="h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-          <p className="text-xs font-semibold uppercase tracking-wider text-white/80">
-            Personalized itinerary
-          </p>
-          <h2 className="mt-1 text-3xl font-semibold md:text-4xl">{tripPlan.destination}</h2>
-          <p className="mt-1 text-sm text-white/80">
-            From {tripPlan.origin} · {tripPlan.duration}
+        <div className="absolute inset-x-0 bottom-0 p-5 text-white md:p-6">
+          <h2 className="text-3xl font-semibold">{tripPlan.destination}</h2>
+          <p className="mt-1 text-sm text-white/85">
+            {[tripPlan.duration, tripPlan.budget, tripPlan.group_size, tripOrigin(tripPlan.origin)]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
       </div>
+
       <div className="space-y-6 p-4 md:p-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p className="text-sm text-muted-foreground">
-            {tripPlan.group_size} · {tripPlan.budget} budget
-            {tripPlan.interests ? ` · ${tripPlan.interests}` : ""}
+            {tripPlan.interests || "Hotels, daily stops, and a map for this trip."}
           </p>
-        </div>
-        <div className="no-print flex flex-wrap gap-2">
-          {tripId && (
-            <Link href={`/view-trip/${tripId}`}>
-              <Button>View Trip</Button>
-            </Link>
-          )}
-          {!readOnly && (
+          <div className="no-print flex flex-wrap gap-2">
+            {tripId && (
+              <Link href={`/view-trip/${tripId}`}>
+                <Button>View trip</Button>
+              </Link>
+            )}
             <Button variant="outline" onClick={() => window.print()}>
               <Printer className="h-4 w-4" />
-              Print / PDF
+              Print
             </Button>
-          )}
-          {readOnly && (
-            <Button variant="outline" onClick={() => window.print()}>
-              <Printer className="h-4 w-4" />
-              Print / PDF
-            </Button>
-          )}
-          {!readOnly && (onShare || shareId) && (
-            <Button variant="outline" onClick={() => void handleShare()} disabled={saving}>
-              <Share2 className="h-4 w-4" />
-              {copied ? "Link copied" : "Share"}
-            </Button>
-          )}
+            {!readOnly && (onShare || shareId) && (
+              <Button variant="outline" onClick={() => void handleShare()} disabled={saving}>
+                <Share2 className="h-4 w-4" />
+                {copied ? "Link copied" : "Share"}
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <SummaryChip icon={<CalendarDays className="h-4 w-4" />} label="Duration" value={tripPlan.duration} />
-        <SummaryChip icon={<Wallet className="h-4 w-4" />} label="Budget" value={tripPlan.budget} />
-        <SummaryChip icon={<Users className="h-4 w-4" />} label="Group" value={tripPlan.group_size} />
-        <SummaryChip icon={<MapPin className="h-4 w-4" />} label="Origin" value={tripPlan.origin} />
-      </div>
+        <TripMap markers={markers} />
 
-      <TripMap markers={markers} />
-
-      <div className="no-print flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setSelectedDay("all")}
-          className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-            selectedDay === "all" ? "bg-primary text-white" : "bg-muted text-foreground"
-          }`}
-        >
-          All days
-        </button>
-        {tripPlan.itinerary.map((day) => (
-          <button
-            key={day.day}
-            type="button"
-            onClick={() => setSelectedDay(day.day)}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-              selectedDay === day.day ? "bg-primary text-white" : "bg-muted text-foreground"
-            }`}
-          >
-            Day {day.day}
-          </button>
-        ))}
-      </div>
-
-      <section className="space-y-3">
-        <h3 className="text-lg font-semibold">Hotel recommendations</h3>
-        <div className="grid gap-4 md:grid-cols-2">
-          {tripPlan.hotels.map((hotel) => (
-            <article
-              key={hotel.hotel_name}
-              className="overflow-hidden rounded-2xl border border-border/60 bg-background"
-            >
-              <PlaceImage
-                src={hotel.hotel_image_url}
-                alt={hotel.hotel_name}
-                className="h-40 w-full object-cover"
+        <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-2">
+            <DayFilter
+              active={selectedDay === "all"}
+              onClick={() => setSelectedDay("all")}
+              label="All days"
+            />
+            {tripPlan.itinerary.map((day) => (
+              <DayFilter
+                key={day.day}
+                active={selectedDay === day.day}
+                onClick={() => setSelectedDay(day.day)}
+                label={`Day ${day.day}`}
               />
-              <div className="space-y-2 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <h4 className="font-semibold">{hotel.hotel_name}</h4>
-                  <span className="text-sm font-medium text-primary">{hotel.rating.toFixed(1)}</span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">Directions</span>
+            {(
+              [
+                ["walking", "Walk"],
+                ["driving", "Drive"],
+                ["transit", "Transit"],
+              ] as Array<[TravelMode, string]>
+            ).map(([mode, label]) => (
+              <DayFilter
+                key={mode}
+                active={travelMode === mode}
+                onClick={() => setTravelMode(mode)}
+                label={label}
+              />
+            ))}
+          </div>
+        </div>
+
+        <section className="space-y-3">
+          <h3 className="text-lg font-semibold">Hotels</h3>
+          <div className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70">
+            {tripPlan.hotels.map((hotel) => (
+              <article key={hotel.hotel_name} className="grid gap-4 bg-background p-3 sm:grid-cols-[140px_1fr] sm:p-4">
+                <div className="relative overflow-hidden rounded-xl">
+                  <PlaceImage
+                    src={hotel.hotel_image_url}
+                    alt={hotel.hotel_name}
+                    destination={tripPlan.destination}
+                    className="h-32 w-full object-cover sm:h-full"
+                  />
                 </div>
-                <p className="text-sm text-muted-foreground">{hotel.hotel_address}</p>
-                <p className="text-sm">{hotel.description}</p>
-                <p className="text-sm font-medium">{hotel.price_per_night} / night</p>
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="font-semibold">{hotel.hotel_name}</h4>
+                    <span className="shrink-0 text-sm text-muted-foreground">{hotel.rating.toFixed(1)}</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{hotel.hotel_address}</p>
+                  <p className="text-sm leading-relaxed">{hotel.description}</p>
+                  <p className="text-sm font-medium">{hotel.price_per_night} / night</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-5">
+          <h3 className="text-lg font-semibold">Day-by-day plan</h3>
+          {visibleDays.map((day) => (
+            <article key={day.day} className="space-y-4">
+              <div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <h4 className="text-lg font-semibold">Day {day.day}</h4>
+                  <p className="text-sm text-muted-foreground">{day.day_plan}</p>
+                </div>
+                <p className="text-sm text-muted-foreground">{day.best_time_to_visit_day}</p>
+              </div>
+              <div className="space-y-3">
+                {day.activities.map((activity, index) => {
+                  const previous =
+                    index === 0
+                      ? tripPlan.hotels[0]?.geo_coordinates
+                      : day.activities[index - 1]?.geo_coordinates;
+                  const canDirect =
+                    previous &&
+                    isValidCoordinate(previous) &&
+                    isValidCoordinate(activity.geo_coordinates);
+
+                  return (
+                    <div
+                      key={`${day.day}-${activity.place_name}-${index}`}
+                      className="grid overflow-hidden rounded-2xl border border-border/60 md:grid-cols-[148px_1fr]"
+                    >
+                      <PlaceImage
+                        src={activity.place_image_url}
+                        alt={activity.place_name}
+                        destination={tripPlan.destination}
+                        className="h-36 w-full object-cover md:h-40"
+                      />
+                      <div className="space-y-2 p-4">
+                        <div className="flex items-start gap-3">
+                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+                            {index + 1}
+                          </span>
+                          <h5 className="font-semibold">{activity.place_name}</h5>
+                        </div>
+                        <p className="text-sm leading-relaxed text-muted-foreground">{activity.place_details}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {activity.place_address} · {activity.ticket_pricing} · {activity.best_time_to_visit}
+                        </p>
+                        <p className="text-sm">{activity.time_travel_each_location}</p>
+                        {canDirect && previous && (
+                          <a
+                            className="no-print inline-flex text-sm font-medium text-primary hover:underline"
+                            href={directionsUrl(previous, activity.geo_coordinates, travelMode)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Open directions
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </article>
           ))}
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <h3 className="text-lg font-semibold">Day-by-day plan</h3>
-        {visibleDays.map((day) => (
-          <article key={day.day} className="rounded-2xl border border-border/60 bg-background p-4">
-            <div className="mb-4 flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
-              <h4 className="text-lg font-semibold">Day {day.day}</h4>
-              <p className="text-sm text-muted-foreground">{day.best_time_to_visit_day}</p>
-            </div>
-            <p className="mb-4 text-sm text-muted-foreground">{day.day_plan}</p>
-            <div className="space-y-4">
-              {day.activities.map((activity, index) => {
-                const previous =
-                  index === 0
-                    ? tripPlan.hotels[0]?.geo_coordinates
-                    : day.activities[index - 1]?.geo_coordinates;
-                const canTransit =
-                  previous &&
-                  isValidCoordinate(previous) &&
-                  isValidCoordinate(activity.geo_coordinates);
-
-                return (
-                  <div
-                    key={`${day.day}-${activity.place_name}-${index}`}
-                    className="grid gap-4 rounded-2xl border border-border/50 p-3 md:grid-cols-[140px_1fr]"
-                  >
-                    <PlaceImage
-                      src={activity.place_image_url}
-                      alt={activity.place_name}
-                      className="h-28 w-full rounded-xl object-cover"
-                    />
-                    <div className="space-y-2">
-                      <h5 className="font-semibold">{activity.place_name}</h5>
-                      <p className="text-sm text-muted-foreground">{activity.place_details}</p>
-                      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5" />
-                          {activity.place_address}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Ticket className="h-3.5 w-3.5" />
-                          {activity.ticket_pricing}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock3 className="h-3.5 w-3.5" />
-                          {activity.best_time_to_visit}
-                        </span>
-                      </div>
-                      <p className="text-sm">{activity.time_travel_each_location}</p>
-                      {canTransit && previous && (
-                        <a
-                          className="no-print inline-flex text-sm font-medium text-primary hover:underline"
-                          href={transitDirectionsUrl(previous, activity.geo_coordinates)}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Open transit directions
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </article>
-        ))}
-      </section>
-
-      {!readOnly && onRefine && (
-        <section className="no-print space-y-3 rounded-2xl border border-border/60 bg-muted/20 p-4">
-          <h3 className="font-semibold">Refine this trip</h3>
-          <Textarea
-            value={refineText}
-            onChange={(event) => setRefineText(event.target.value)}
-            placeholder="Example: add more food stops and keep day 2 lighter."
-            className="min-h-24 bg-background"
-          />
-          <Button
-            disabled={refining || !refineText.trim()}
-            onClick={() => {
-              const instruction = refineText.trim();
-              if (!instruction) return;
-              void Promise.resolve(onRefine(instruction)).catch(() => undefined);
-              setRefineText("");
-            }}
-          >
-            {refining ? "Updating itinerary..." : "Regenerate itinerary"}
-          </Button>
         </section>
-      )}
+
+        {!readOnly && onRefine && (
+          <section className="no-print space-y-3">
+            <h3 className="font-semibold">Refine this trip</h3>
+            <Textarea
+              value={refineText}
+              onChange={(event) => setRefineText(event.target.value)}
+              placeholder="Add more food stops and keep day 2 lighter."
+              className="min-h-20 bg-background"
+            />
+            <Button
+              disabled={refining || !refineText.trim()}
+              onClick={() => {
+                const instruction = refineText.trim();
+                if (!instruction) return;
+                void Promise.resolve(onRefine(instruction)).catch(() => undefined);
+                setRefineText("");
+              }}
+            >
+              {refining ? "Updating itinerary..." : "Update itinerary"}
+            </Button>
+          </section>
+        )}
       </div>
     </div>
   );
 }
 
-function SummaryChip({
-  icon,
+function tripOrigin(origin?: string | null) {
+  const value = origin?.trim();
+  if (!value || /^(not specified|unknown|n\/a|none)$/i.test(value)) return null;
+  return `From ${value}`;
+}
+
+function DayFilter({
+  active,
+  onClick,
   label,
-  value,
 }: {
-  icon: ReactNode;
+  active: boolean;
+  onClick: () => void;
   label: string;
-  value: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border/60 bg-background p-3.5">
-      <div className="mb-1 flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
-        {icon}
-        {label}
-      </div>
-      <p className="text-sm font-semibold">{value}</p>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+        active ? "bg-primary text-white" : "bg-muted text-foreground hover:bg-muted/80"
+      }`}
+    >
+      {label}
+    </button>
   );
 }
+

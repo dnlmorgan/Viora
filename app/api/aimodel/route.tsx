@@ -5,13 +5,10 @@ import { protectAiRoute } from "@/lib/arcjet";
 import { parseJsonObject } from "@/lib/trip-utils";
 import type { ChatMessage } from "@/lib/trip-types";
 import {
-  extractSlotsFromMessages,
-  maybeBareDestination,
   fillMissingSlots,
-  mergeSlots,
-  nextPlannerStep,
   normalizeSlots,
-  slotsAreComplete,
+  plannerReply,
+  resolveLocalSlots,
   slotsSummary,
   type TripSlots,
 } from "@/lib/trip-slots";
@@ -52,13 +49,6 @@ function parseModelSlots(rawText: string): { resp: string | null; slots: TripSlo
   return { resp: null, slots: normalizeSlots(null) };
 }
 
-function latestUserText(messages: ChatMessage[]) {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    if (messages[index]?.role === "user") return messages[index].content;
-  }
-  return "";
-}
-
 export async function POST(req: NextRequest) {
   const authObject = await auth();
   const userId = authObject.userId ?? "anonymous";
@@ -77,50 +67,35 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const messages = Array.isArray(body?.messages) ? (body.messages as ChatMessage[]) : [];
-  let slots = mergeSlots(normalizeSlots(body?.slots), extractSlotsFromMessages(messages));
+  let slots = resolveLocalSlots(messages, normalizeSlots(body?.slots));
 
   if (!slots.destination) {
-    const bare = maybeBareDestination(latestUserText(messages));
-    if (bare) slots = { ...slots, destination: bare };
+    try {
+      const rawContent = await completeWithFallback({
+        system: PROMPT,
+        messages: [
+          {
+            role: "user",
+            content: `Current known details:\n${slotsSummary(slots) || "None yet."}\n\nConversation:\n${messages
+              .map((message) => `${message.role}: ${message.content}`)
+              .join("\n")}`,
+          },
+        ],
+        temperature: 0.2,
+        maxTokens: 300,
+      });
+
+      const extracted = parseModelSlots(rawContent);
+      slots = fillMissingSlots(slots, extracted.slots);
+    } catch (error) {
+      console.error("Slot extraction model failed:", error);
+    }
   }
 
-  try {
-    const rawContent = await completeWithFallback({
-      system: PROMPT,
-      messages: [
-        {
-          role: "user",
-          content: `Current known details:\n${slotsSummary(slots) || "None yet."}\n\nConversation:\n${messages
-            .map((message) => `${message.role}: ${message.content}`)
-            .join("\n")}`,
-        },
-      ],
-      temperature: 0.2,
-    });
-
-    const extracted = parseModelSlots(rawContent);
-    slots = fillMissingSlots(slots, extracted.slots);
-  } catch (error) {
-    console.error("Slot extraction model failed:", error);
-  }
-
-  const step = nextPlannerStep(slots);
-  const known = [
-    slots.destination,
-    slots.duration,
-    slots.groupSize,
-    slots.budget,
-  ].filter(Boolean);
-
-  const resp = slotsAreComplete(slots)
-    ? step.question
-    : known.length
-      ? `Got it${slots.destination ? ` — ${slots.destination}` : ""}${slots.duration ? `, ${slots.duration.toLowerCase()}` : ""}. ${step.question}`
-      : step.question;
-
+  const reply = plannerReply(slots);
   return NextResponse.json({
-    resp,
-    ui: step.ui,
+    resp: reply.resp,
+    ui: reply.ui,
     slots,
   });
 }

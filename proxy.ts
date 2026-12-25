@@ -9,7 +9,8 @@ const isPublicRoute = (pathname: string) =>
   pathname.startsWith('/sign-up/') ||
   pathname.startsWith('/pricing') ||
   pathname.startsWith('/contact') ||
-  pathname.startsWith('/share');
+  pathname.startsWith('/share') ||
+  pathname.startsWith('/api/place-photo');
 
 export default clerkMiddleware(
   async (auth, request) => {

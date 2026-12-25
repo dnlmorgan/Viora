@@ -54,14 +54,14 @@ function Header() {
   );
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+    <header className="no-print sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur-xl">
+      <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-90">
-          <Image src="/logo.svg" alt="Viora logo" width={38} height={38} className="object-contain" priority />
-          <span className="font-heading text-2xl font-semibold tracking-tight">Viora</span>
+          <Image src="/logo.svg" alt="Viora logo" width={32} height={32} className="object-contain" priority />
+          <span className="text-lg font-semibold tracking-tight">Viora</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex">{navLinks}</nav>
+        <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex">{navLinks}</nav>
 
         <div className="flex items-center gap-2">
           {!isLoaded ? (
@@ -69,7 +69,7 @@ function Header() {
           ) : isSignedIn ? (
             <>
               <Link href="/create-new-trip" className="hidden sm:block">
-                <Button>Create New Trip</Button>
+                <Button>New trip</Button>
               </Link>
               <UserButton />
             </>
@@ -97,11 +97,11 @@ function Header() {
       </div>
 
       {open && (
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pb-4 md:hidden">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pb-4 md:hidden">
           {navLinks}
           {isSignedIn && (
             <Link href="/create-new-trip" onClick={() => setOpen(false)}>
-              <Button className="w-full">Create New Trip</Button>
+              <Button className="w-full">New trip</Button>
             </Link>
           )}
         </div>

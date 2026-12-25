@@ -24,7 +24,7 @@ function FinalUI({
       </div>
       {tripId ? (
         <Link href={`/view-trip/${tripId}`} className="mt-4 block">
-          <Button className="w-full">View Trip</Button>
+          <Button className="w-full">View trip</Button>
         </Link>
       ) : (
         <Button disabled className="mt-4 w-full">

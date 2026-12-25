@@ -23,7 +23,11 @@ const DESTINATION_IMAGES: Array<{ match: string; src: string }> = [
   { match: "switzerland", src: "/destinations/interlaken.jpg" },
 ];
 
-export function destinationImage(destination?: string | null) {
+export function localDestinationImage(destination?: string | null) {
   const value = destination?.toLowerCase() ?? "";
-  return DESTINATION_IMAGES.find((item) => value.includes(item.match))?.src ?? "/destinations/banff.jpg";
+  return DESTINATION_IMAGES.find((item) => value.includes(item.match))?.src ?? null;
+}
+
+export function destinationImage(destination?: string | null) {
+  return localDestinationImage(destination) ?? "/destinations/placeholder.svg";
 }

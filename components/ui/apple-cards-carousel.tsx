@@ -70,7 +70,7 @@ export const Carousel = ({ items, initialScroll = 0 }: CarouselProps) => {
 
   const handleCardClose = (index: number) => {
     if (carouselRef.current) {
-      const cardWidth = isMobile() ? 230 : 320;
+      const cardWidth = isMobile() ? 208 : 256;
       const gap = isMobile() ? 4 : 8;
       const scrollPosition = (cardWidth + gap) * (index + 1);
       carouselRef.current.scrollTo({
@@ -91,7 +91,7 @@ export const Carousel = ({ items, initialScroll = 0 }: CarouselProps) => {
     >
       <div className="relative w-full">
         <div
-          className="flex w-full overflow-x-scroll overscroll-x-auto scroll-smooth py-10 [scrollbar-width:none] md:py-20"
+          className="flex w-full overflow-x-scroll overscroll-x-auto scroll-smooth py-4 [scrollbar-width:none] md:py-6"
           ref={carouselRef}
           onScroll={checkScrollability}
         >
@@ -104,7 +104,7 @@ export const Carousel = ({ items, initialScroll = 0 }: CarouselProps) => {
           <div
             className={cn(
               "flex flex-row justify-start gap-4 pl-4",
-              "mx-auto max-w-7xl", // remove max-w-4xl if you want the carousel to span the full width of its container
+              "mx-auto max-w-6xl",
             )}
           >
             {items.map((item, index) => (
@@ -130,7 +130,7 @@ export const Carousel = ({ items, initialScroll = 0 }: CarouselProps) => {
             ))}
           </div>
         </div>
-        <div className="mr-10 flex justify-end gap-2">
+        <div className="mx-auto flex max-w-6xl justify-end gap-2 px-4">
           <button
             className="relative z-40 flex h-10 w-10 items-center justify-center rounded-full border border-border/70 bg-card disabled:opacity-50"
             onClick={scrollLeft}
@@ -225,7 +225,7 @@ export const Card = ({
               </motion.p>
               <motion.p
                 layoutId={layout ? `title-${card.title}` : undefined}
-                className="mt-4 text-2xl font-semibold text-foreground md:text-5xl"
+                className="mt-4 text-2xl font-semibold tracking-tight text-foreground md:text-3xl"
               >
                 {card.title}
               </motion.p>
@@ -237,19 +237,19 @@ export const Card = ({
       <motion.button
         layoutId={layout ? `card-${card.title}` : undefined}
         onClick={handleOpen}
-        className="relative z-10 flex h-80 w-56 flex-col items-start justify-start overflow-hidden rounded-3xl bg-muted md:h-[28rem] md:w-80"
+        className="relative z-10 flex h-64 w-52 flex-col items-start justify-end overflow-hidden rounded-2xl bg-muted md:h-80 md:w-64"
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-full bg-gradient-to-b from-black/50 via-transparent to-transparent" />
-        <div className="relative z-40 p-8">
+        <div className="pointer-events-none absolute inset-0 z-30 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+        <div className="relative z-40 p-5">
           <motion.p
             layoutId={layout ? `category-${card.category}` : undefined}
-            className="text-left font-sans text-sm font-medium text-white md:text-base"
+            className="text-left font-sans text-lg font-semibold tracking-tight text-white"
           >
             {card.category}
           </motion.p>
           <motion.p
             layoutId={layout ? `title-${card.title}` : undefined}
-            className="mt-2 max-w-xs text-left font-sans text-xl font-semibold text-balance text-white md:text-3xl"
+            className="mt-1 max-w-[15rem] text-left font-sans text-sm leading-snug text-white/80"
           >
             {card.title}
           </motion.p>
@@ -274,13 +274,17 @@ export const BlurImage = ({
   alt,
   ...rest
 }: React.ImgHTMLAttributes<HTMLImageElement>) => {
-  const [imgSrc, setImgSrc] = useState<string>(
-    typeof src === "string" ? src : "/destinations/placeholder.svg",
-  );
+  const [imgSrc, setImgSrc] = useState<string>(typeof src === "string" ? src : "");
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    setImgSrc(typeof src === "string" ? src : "/destinations/placeholder.svg");
+    setImgSrc(typeof src === "string" ? src : "");
+    setFailed(false);
   }, [src]);
+
+  if (!imgSrc || failed) {
+    return <div className={cn("h-full w-full animate-pulse bg-muted", className)} aria-hidden="true" />;
+  }
 
   return (
     <img
@@ -290,7 +294,7 @@ export const BlurImage = ({
       height={height}
       loading="lazy"
       decoding="async"
-      onError={() => setImgSrc("/destinations/placeholder.svg")}
+      onError={() => setFailed(true)}
       alt={alt ? alt : "Background of a beautiful view"}
       {...rest}
     />

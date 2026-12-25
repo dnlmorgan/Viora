@@ -11,10 +11,8 @@ function TripDurationUI({
   const [days, setDays] = useState<number>(3);
 
   return (
-    <div className="mt-4 rounded-2xl border border-border/70 bg-card p-5">
-      <h2 className="text-base font-semibold">How many days do you want to travel?</h2>
-
-      <div className="mt-5 flex items-center justify-center gap-6">
+    <div className="mt-3 rounded-xl border border-border bg-background p-4">
+      <div className="flex items-center justify-center gap-6">
         <button
           type="button"
           disabled={disabled}

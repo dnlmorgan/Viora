@@ -8,7 +8,7 @@ import type {
 } from "@/lib/trip-types";
 
 export function fallbackImageUrl(_seed?: string) {
-  return "/destinations/placeholder.svg";
+  return "";
 }
 
 export function isValidCoordinate(coords?: GeoCoordinates | null) {
@@ -160,13 +160,16 @@ export function collectMapMarkers(plan: TripPlan, selectedDay: number | "all" = 
   return markers;
 }
 
-export function transitDirectionsUrl(
+export type TravelMode = "walking" | "driving" | "transit";
+
+export function directionsUrl(
   from: GeoCoordinates,
   to: GeoCoordinates,
+  mode: TravelMode = "walking",
 ) {
   const origin = `${from.latitude},${from.longitude}`;
   const destination = `${to.latitude},${to.longitude}`;
-  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=transit`;
+  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=${mode}`;
 }
 
 export function parseJsonObject(rawText: string): unknown | null {
