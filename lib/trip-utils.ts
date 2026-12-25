@@ -7,9 +7,8 @@ import type {
   TripPlan,
 } from "@/lib/trip-types";
 
-export function fallbackImageUrl(seed: string) {
-  const safeSeed = encodeURIComponent(seed.trim() || "travel");
-  return `https://picsum.photos/seed/${safeSeed}/800/600`;
+export function fallbackImageUrl(_seed?: string) {
+  return "/destinations/placeholder.svg";
 }
 
 export function isValidCoordinate(coords?: GeoCoordinates | null) {

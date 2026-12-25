@@ -1,12 +1,14 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import ChatBox from "./ChatBox";
 import { TripPlanPanel } from "@/components/trip/TripPlanPanel";
+import { TripPlanSkeleton } from "@/components/trip/TripPlanSkeleton";
 import { usePlannerUser } from "@/hooks/usePlannerUser";
 import type { ChatMessage, TripPlan } from "@/lib/trip-types";
+import { EMPTY_SLOTS, type TripSlots } from "@/lib/trip-slots";
 import type { Id } from "@/convex/_generated/dataModel";
 
 export default function CreateTripClient() {
@@ -17,10 +19,17 @@ export default function CreateTripClient() {
   const [generating, setGenerating] = useState(false);
   const [refining, setRefining] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [slots, setSlots] = useState<TripSlots>(EMPTY_SLOTS);
   const createTrip = useMutation(api.trips.CreateTrip);
   const updateTrip = useMutation(api.trips.UpdateTrip);
   const setTripPublic = useMutation(api.trips.SetTripPublic);
   const { email, clerkUserId } = usePlannerUser();
+
+  const showWorkspace = generating || Boolean(tripPlan);
+
+  const handleSlotsChange = useCallback((nextSlots: TripSlots) => {
+    setSlots(nextSlots);
+  }, []);
 
   const handleTripGenerated = async (plan: TripPlan, history: ChatMessage[]) => {
     setTripPlan(plan);
@@ -81,35 +90,50 @@ export default function CreateTripClient() {
       }
     } catch (error) {
       console.error("Failed to refine trip", error);
+      throw error;
     } finally {
       setRefining(false);
     }
   };
 
   return (
-    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 p-4 md:grid-cols-2 md:p-8">
-      <div className="no-print">
+    <div
+      className={`mx-auto transition-all duration-500 ease-out ${
+        showWorkspace
+          ? "grid max-w-7xl grid-cols-1 gap-5 p-4 lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)] lg:p-6"
+          : "flex max-w-2xl flex-col p-4 lg:py-8"
+      }`}
+    >
+      <div className="no-print min-w-0">
         <Suspense fallback={null}>
           <ChatBox
             onTripGenerated={handleTripGenerated}
             onGeneratingChange={setGenerating}
+            onSlotsChange={handleSlotsChange}
+            onRefine={handleRefine}
             tripId={tripId}
             savingTrip={savingTrip}
+            tripReady={Boolean(tripPlan)}
           />
         </Suspense>
       </div>
-      <div>
-        <TripPlanPanel
-          tripPlan={tripPlan}
-          loading={generating && !tripPlan}
-          tripId={tripId}
-          shareId={shareId}
-          saving={savingTrip}
-          onShare={handleShare}
-          onRefine={handleRefine}
-          refining={refining}
-        />
-      </div>
+      {showWorkspace && (
+        <div className="min-w-0 animate-in fade-in slide-in-from-right-4 duration-500">
+          {tripPlan ? (
+            <TripPlanPanel
+              tripPlan={tripPlan}
+              tripId={tripId}
+              shareId={shareId}
+              saving={savingTrip}
+              onShare={handleShare}
+              onRefine={handleRefine}
+              refining={refining}
+            />
+          ) : (
+            <TripPlanSkeleton destination={slots.destination} duration={slots.duration} />
+          )}
+        </div>
+      )}
     </div>
   );
 }

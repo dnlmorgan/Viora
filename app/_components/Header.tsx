@@ -3,9 +3,11 @@
 import Image from "next/image";
 import React, { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs";
+import { cn } from "@/lib/utils";
 
 const menuOptions = [
   { name: "Home", path: "/" },
@@ -16,19 +18,34 @@ const menuOptions = [
 function Header() {
   const { isSignedIn, isLoaded } = useUser();
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
   const navLinks = (
     <>
       {menuOptions.map((menu) => (
         <Link key={menu.path} href={menu.path} onClick={() => setOpen(false)}>
-          <span className="text-base font-medium text-muted-foreground transition-all hover:text-foreground">
+          <span
+            className={cn(
+              "text-sm font-medium transition-colors",
+              pathname === menu.path
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
             {menu.name}
           </span>
         </Link>
       ))}
       {isSignedIn && (
         <Link href="/my-trips" onClick={() => setOpen(false)}>
-          <span className="text-base font-medium text-muted-foreground transition-all hover:text-foreground">
+          <span
+            className={cn(
+              "text-sm font-medium transition-colors",
+              pathname.startsWith("/my-trips") || pathname.startsWith("/view-trip")
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
             My Trips
           </span>
         </Link>
@@ -37,18 +54,18 @@ function Header() {
   );
 
   return (
-    <header className="no-print border-b border-border/40">
-      <div className="mx-auto flex max-w-7xl items-center justify-between p-4">
-        <Link href="/" className="flex items-center gap-2 transition-opacity hover:opacity-90">
-          <Image src="/logo.svg" alt="Viora logo" width={42} height={42} className="object-contain" priority />
-          <h2 className="text-2xl font-bold tracking-tight">Viora</h2>
+    <header className="no-print sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+        <Link href="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-90">
+          <Image src="/logo.svg" alt="Viora logo" width={38} height={38} className="object-contain" priority />
+          <span className="font-heading text-2xl font-semibold tracking-tight">Viora</span>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">{navLinks}</nav>
+        <nav className="hidden items-center gap-7 md:flex">{navLinks}</nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {!isLoaded ? (
-            <div className="h-9 w-20 animate-pulse rounded-md bg-muted" />
+            <div className="h-10 w-24 animate-pulse rounded-lg bg-muted" />
           ) : isSignedIn ? (
             <>
               <Link href="/create-new-trip" className="hidden sm:block">
@@ -59,7 +76,9 @@ function Header() {
           ) : (
             <>
               <SignInButton mode="modal">
-                <Button variant="ghost">Sign In</Button>
+                <Button variant="ghost" className="hidden sm:inline-flex">
+                  Sign In
+                </Button>
               </SignInButton>
               <SignUpButton mode="modal">
                 <Button>Get Started</Button>

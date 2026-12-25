@@ -154,10 +154,12 @@ export async function POST(req: NextRequest) {
         return `${role}: ${message.content ?? ""}`;
       })
       .join("\n");
+    const slots = body?.slots && typeof body.slots === "object" ? body.slots : null;
 
     const userPrompt = [
       "Create the trip plan from this conversation:",
       conversation || "No conversation was provided.",
+      slots ? `Confirmed trip details:\n${JSON.stringify(slots)}` : "",
       existingPlan ? `Existing plan to refine:\n${JSON.stringify(existingPlan)}` : "",
       instruction ? `Follow-up instruction: ${instruction}` : "",
     ]

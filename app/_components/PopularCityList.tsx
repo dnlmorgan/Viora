@@ -14,14 +14,15 @@ function PlanTripButton({ destination }: { destination: string }) {
     <Button
       className="mt-6"
       onClick={() => {
-        if (!user) {
-          router.push("/sign-in");
-          return;
-        }
         const prompt = encodeURIComponent(
           `Plan a trip to ${destination} with local highlights, food, and a realistic daily pace.`,
         );
-        router.push(`/create-new-trip?prompt=${prompt}`);
+        const plannerPath = `/create-new-trip?prompt=${prompt}`;
+        if (!user) {
+          router.push(`/sign-in?redirect_url=${encodeURIComponent(plannerPath)}`);
+          return;
+        }
+        router.push(plannerPath);
       }}
     >
       Plan this trip
@@ -35,7 +36,6 @@ export function PopularCityList() {
       key={card.category}
       card={{
         ...card,
-        src: `https://picsum.photos/seed/${encodeURIComponent(card.category)}/1200/1600`,
         content: (
           <>
             {card.content}
@@ -48,13 +48,14 @@ export function PopularCityList() {
   ));
 
   return (
-    <div className="w-full h-full py-16 md:py-24">
-      <div className="max-w-7xl mx-auto px-4 mb-6">
-        <h2 className="text-2xl md:text-4xl font-bold text-neutral-800 dark:text-neutral-200 font-sans tracking-tight">
-          Popular Travel Destinations
+    <div className="w-full h-full py-8 md:py-14">
+      <div className="mx-auto mb-6 max-w-7xl px-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Destinations</p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
+          Popular places to start
         </h2>
-        <p className="text-muted-foreground text-sm md:text-base mt-1">
-          Explore top-rated spots curated for your next escape
+        <p className="mt-2 text-sm text-muted-foreground md:text-base">
+          Open a destination, then plan the trip from there.
         </p>
       </div>
       <Carousel items={cards} />
@@ -73,25 +74,25 @@ const DestinationContent = ({
   budget: string; 
   highlights: string[];
 }) => (
-  <div className="space-y-6 max-w-2xl">
-    <p className="text-neutral-600 dark:text-neutral-300 text-base md:text-lg leading-relaxed">
+  <div className="max-w-2xl space-y-6">
+    <p className="text-base leading-relaxed text-muted-foreground md:text-lg">
       {description}
     </p>
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div className="bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 p-4 rounded-2xl">
-        <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold block mb-1">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="rounded-2xl border border-border/70 bg-muted/50 p-4">
+        <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Best Time to Visit
         </span>
-        <span className="text-base font-semibold text-neutral-800 dark:text-neutral-200">
+        <span className="text-base font-semibold text-foreground">
           {bestTime}
         </span>
       </div>
-      <div className="bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 p-4 rounded-2xl">
-        <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold block mb-1">
+      <div className="rounded-2xl border border-border/70 bg-muted/50 p-4">
+        <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Est. Daily Budget
         </span>
-        <span className="text-base font-semibold text-neutral-800 dark:text-neutral-200">
+        <span className="text-base font-semibold text-foreground">
           {budget}
         </span>
       </div>

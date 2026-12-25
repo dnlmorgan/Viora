@@ -1,50 +1,66 @@
-import React from 'react'
+import React from "react";
+import { Heart, User, Users, UsersRound } from "lucide-react";
 
 export const SelectGroupSizeList = [
-    {
-        id: 1,
-        title: 'Solo',
-        description: 'Explore the world on your own.',
-        icon: '👤',
-        people: '1'
-    },
-    {
-        id: 2,
-        title: 'Couple',
-        description: 'A romantic getaway for two.',
-        icon: '❤️',
-        people: '2'
-    },
-    {
-        id: 3,
-        title: 'Family',
-        description: 'A fun-filled trip for the whole family.',
-        icon: '👨‍👩‍👧‍👦',
-        people: '3 to 5'
-    },
-    {
-        id: 4,
-        title: 'Friends',
-        description: 'An exciting adventure with friends.',
-        icon: '👫',
-        people: '3 to 10'
-    },
-]
+  {
+    id: 1,
+    title: "Solo",
+    description: "Explore the world on your own.",
+    icon: User,
+    people: "1",
+  },
+  {
+    id: 2,
+    title: "Couple",
+    description: "A romantic getaway for two.",
+    icon: Heart,
+    people: "2",
+  },
+  {
+    id: 3,
+    title: "Family",
+    description: "A fun-filled trip for the whole family.",
+    icon: Users,
+    people: "3 to 5",
+  },
+  {
+    id: 4,
+    title: "Friends",
+    description: "An exciting adventure with friends.",
+    icon: UsersRound,
+    people: "3 to 10",
+  },
+];
 
-function GroupSizeUI({onSelectedOption}: any) {
+function GroupSizeUI({
+  onSelectedOption,
+  disabled = false,
+}: {
+  onSelectedOption: (value: string) => void;
+  disabled?: boolean;
+}) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 items-center mt-3 text-center">
-        {SelectGroupSizeList.map((item, index) => (
-            <div key={index} className="border p-3.5 rounded-2xl mb-3 cursor-pointer 
-            bg-white hover:border-primary hover:shadow-md transition-all"
-            onClick={() => onSelectedOption(item.title + " (" + item.people + ")")}>
-                <div className={"text-3xl font-bold rounded-full p-3"}>{item.icon}</div>
-                <h2 className="text-lg font-semibold">{item.title}</h2>
-                <p className="text-sm text-muted-foreground">{item.description}</p>
+    <div className="mt-3 grid grid-cols-2 gap-2">
+      {SelectGroupSizeList.map((item) => {
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            disabled={disabled}
+            className="rounded-2xl border border-border/70 bg-card p-3 text-left transition-all hover:border-primary/40 hover:bg-primary/5 disabled:opacity-60"
+            onClick={() => onSelectedOption(`${item.title} (${item.people})`)}
+          >
+            <div className="mb-2 inline-flex rounded-xl bg-primary/10 p-2 text-primary">
+              <Icon className="h-4 w-4" />
             </div>
-        ))}
+            <h2 className="font-semibold">{item.title}</h2>
+            <p className="text-sm text-muted-foreground">{item.description}</p>
+          </button>
+        );
+      })}
     </div>
-  )
+  );
 }
 
-export default GroupSizeUI
+export default GroupSizeUI;

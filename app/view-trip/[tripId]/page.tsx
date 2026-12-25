@@ -34,8 +34,8 @@ export default function ViewTripPage({
 
   if (!isLoaded || trip === undefined) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center text-muted-foreground">
-        Loading trip...
+      <div className="mx-auto max-w-5xl px-4 py-8">
+        <div className="h-[70vh] animate-pulse rounded-[1.6rem] bg-muted/70" />
       </div>
     );
   }

@@ -2,15 +2,15 @@ import Link from "next/link";
 
 export default function Footer() {
   return (
-    <footer className="no-print mt-auto border-t border-border/40 bg-background">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 md:flex-row md:items-center md:justify-between">
+    <footer className="no-print mt-auto border-t border-border/50 bg-card/40">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 md:grid-cols-[1.4fr_1fr]">
         <div>
-          <p className="text-lg font-semibold">Viora</p>
-          <p className="text-sm text-muted-foreground">
-            Plan smarter. Travel better. Anywhere, effortlessly.
+          <p className="font-heading text-2xl font-semibold">Viora</p>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+            An AI travel companion for itineraries, hotels, maps, and day-by-day plans you can actually use.
           </p>
         </div>
-        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+        <div className="grid grid-cols-2 gap-3 text-sm text-muted-foreground">
           <Link href="/" className="hover:text-foreground">
             Home
           </Link>

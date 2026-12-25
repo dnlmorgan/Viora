@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Globe2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 function FinalUI({
@@ -12,22 +12,23 @@ function FinalUI({
   saving?: boolean;
 }) {
   return (
-    <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-primary/20 bg-primary/5 p-5 text-center">
-      <Globe2 className="h-8 w-8 text-primary" />
-      <h2 className="mt-3 text-lg font-semibold text-primary">
-        Your itinerary is ready
-      </h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Hotels, daily activities, and the trip map are on the right. You can also
-        open the full trip page.
-      </p>
+    <div className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-4">
+      <div className="flex items-start gap-3">
+        <CheckCircle2 className="mt-0.5 h-5 w-5 text-primary" />
+        <div>
+          <h2 className="font-semibold">Your itinerary is ready</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Hotels, daily activities, and the trip map are in the plan panel.
+          </p>
+        </div>
+      </div>
       {tripId ? (
-        <Link href={`/view-trip/${tripId}`} className="mt-4 w-full">
+        <Link href={`/view-trip/${tripId}`} className="mt-4 block">
           <Button className="w-full">View Trip</Button>
         </Link>
       ) : (
         <Button disabled className="mt-4 w-full">
-          {saving ? "Saving trip..." : "View Trip"}
+          {saving ? "Saving trip..." : "Open it from My Trips in a moment"}
         </Button>
       )}
     </div>

@@ -7,8 +7,9 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,38 +49,37 @@
 }
 
 :root {
-  --background: oklch(0.985 0.002 250);
-  --foreground: oklch(0.21 0.03 258);
+  --background: oklch(0.975 0.012 85);
+  --foreground: oklch(0.23 0.03 250);
 
-  --card: oklch(1 0 0);
+  --card: oklch(0.995 0.004 85);
   --card-foreground: var(--foreground);
 
-  --popover: oklch(1 0 0);
+  --popover: oklch(0.995 0.004 85);
   --popover-foreground: var(--foreground);
 
-  /* Signature Viora Blue */
-  --primary: oklch(0.58 0.22 258);
-  --primary-foreground: oklch(1 0 0);
+  --primary: oklch(0.52 0.18 250);
+  --primary-foreground: oklch(0.99 0.01 85);
 
-  --secondary: oklch(0.965 0.004 250);
+  --secondary: oklch(0.95 0.015 85);
   --secondary-foreground: var(--foreground);
 
-  --muted: oklch(0.965 0.004 250);
-  --muted-foreground: oklch(0.56 0.02 258);
+  --muted: oklch(0.95 0.012 85);
+  --muted-foreground: oklch(0.5 0.025 250);
 
-  --accent: oklch(0.96 0.01 250);
+  --accent: oklch(0.94 0.03 80);
   --accent-foreground: var(--foreground);
 
-  --border: oklch(0.92 0.005 250);
+  --border: oklch(0.89 0.02 80);
   --input: var(--border);
 
-  --ring: oklch(0.72 0.14 250);
+  --ring: oklch(0.62 0.14 250);
 
   --destructive: oklch(0.63 0.22 27);
 
   --radius: 1rem;
 
-  --chart-1: oklch(0.58 0.22 258);
+  --chart-1: oklch(0.52 0.18 250);
   --chart-2: oklch(0.70 0.15 220);
   --chart-3: oklch(0.82 0.10 180);
   --chart-4: oklch(0.65 0.20 300);
@@ -135,9 +135,18 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(circle at top left, oklch(0.93 0.04 250 / 0.55), transparent 32%),
+      radial-gradient(circle at top right, oklch(0.94 0.04 80 / 0.7), transparent 28%);
+    background-attachment: fixed;
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display), var(--font-sans), sans-serif;
   }
 }
 

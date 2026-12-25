@@ -8,7 +8,6 @@ import {
   MapPin,
   Printer,
   Share2,
-  Sparkles,
   Ticket,
   Users,
   Wallet,
@@ -17,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { PlaceImage } from "@/components/trip/PlaceImage";
 import { TripMap } from "@/components/trip/TripMap";
+import { TripPlanSkeleton } from "@/components/trip/TripPlanSkeleton";
+import { destinationImage } from "@/lib/destination-images";
 import type { TripPlan } from "@/lib/trip-types";
 import {
   collectMapMarkers,
@@ -57,23 +58,17 @@ export function TripPlanPanel({
   );
 
   if (loading) {
-    return (
-      <div className="flex h-full min-h-[60vh] flex-col items-center justify-center rounded-3xl border border-border/60 bg-card/60 p-8 text-center">
-        <Sparkles className="mb-4 h-8 w-8 animate-pulse text-primary" />
-        <h2 className="text-xl font-semibold">Building your itinerary</h2>
-        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-          Collecting hotels, daily activities, and map locations for this trip.
-        </p>
-      </div>
-    );
+    return <TripPlanSkeleton />;
   }
 
   if (!tripPlan) {
     return (
-      <div className="flex h-full min-h-[60vh] flex-col items-center justify-center rounded-3xl border border-dashed border-border/70 bg-muted/20 p-8 text-center">
-        <MapPin className="mb-4 h-8 w-8 text-primary" />
-        <h2 className="text-xl font-semibold">Your trip plan will land here</h2>
-        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+      <div className="flex h-full min-h-[60vh] flex-col items-center justify-center rounded-[1.6rem] border border-dashed border-border/80 bg-card/50 p-8 text-center">
+        <div className="mb-4 rounded-2xl bg-primary/10 p-3 text-primary">
+          <MapPin className="h-7 w-7" />
+        </div>
+        <h2 className="text-2xl font-semibold">Your itinerary will appear here</h2>
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
           Answer a few questions in the chat and Viora will generate hotels, a
           day-by-day itinerary, and a map.
         </p>
@@ -99,15 +94,30 @@ export function TripPlanPanel({
   };
 
   return (
-    <div className="trip-print-area space-y-6 rounded-3xl border border-border/60 bg-card/70 p-4 shadow-sm md:p-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+    <div className="trip-print-area overflow-hidden rounded-[1.6rem] border border-border/70 bg-card/85 shadow-sm">
+      <div className="relative h-44 md:h-52">
+        <img
+          src={destinationImage(tripPlan.destination)}
+          alt={tripPlan.destination}
+          className="h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/80">
             Personalized itinerary
           </p>
-          <h2 className="mt-1 text-2xl font-bold md:text-3xl">{tripPlan.destination}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h2 className="mt-1 text-3xl font-semibold md:text-4xl">{tripPlan.destination}</h2>
+          <p className="mt-1 text-sm text-white/80">
             From {tripPlan.origin} · {tripPlan.duration}
+          </p>
+        </div>
+      </div>
+      <div className="space-y-6 p-4 md:p-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            {tripPlan.group_size} · {tripPlan.budget} budget
+            {tripPlan.interests ? ` · ${tripPlan.interests}` : ""}
           </p>
         </div>
         <div className="no-print flex flex-wrap gap-2">
@@ -278,7 +288,7 @@ export function TripPlanPanel({
             onClick={() => {
               const instruction = refineText.trim();
               if (!instruction) return;
-              void onRefine(instruction);
+              void Promise.resolve(onRefine(instruction)).catch(() => undefined);
               setRefineText("");
             }}
           >
@@ -286,6 +296,7 @@ export function TripPlanPanel({
           </Button>
         </section>
       )}
+      </div>
     </div>
   );
 }
@@ -300,7 +311,7 @@ function SummaryChip({
   value: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border/50 bg-background p-3">
+    <div className="rounded-2xl border border-border/60 bg-background p-3.5">
       <div className="mb-1 flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
         {icon}
         {label}

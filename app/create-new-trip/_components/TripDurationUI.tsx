@@ -1,55 +1,50 @@
-import React, { useState } from 'react'
-import { Button } from '@/components/ui/button'
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
 
-function TripDurationUI({onSelectedOption}: any) {
+function TripDurationUI({
+  onSelectedOption,
+  disabled = false,
+}: {
+  onSelectedOption: (value: string) => void;
+  disabled?: boolean;
+}) {
   const [days, setDays] = useState<number>(3);
 
-  const handleDecrease = () => {
-    if (days > 1) {
-      setDays(days - 1);
-    }
-  };
-
-  const handleIncrease = () => {
-    setDays(days + 1);
-  };
-
-  const handleConfirm = () => {
-    onSelectedOption(`${days} Days`);
-  };
-
   return (
-    <div className="flex flex-col items-center justify-center mt-6 p-6 bg-white rounded-2xl">
-      <h2 className="text-lg font-semibold mb-4">How many days do you want to travel?</h2>
-      
-      <div className="flex items-center gap-8 mb-6">
+    <div className="mt-4 rounded-2xl border border-border/70 bg-card p-5">
+      <h2 className="text-base font-semibold">How many days do you want to travel?</h2>
+
+      <div className="mt-5 flex items-center justify-center gap-6">
         <button
-          onClick={handleDecrease}
-          className="w-12 h-12 flex items-center justify-center bg-gray-200 hover:bg-gray-300 rounded-lg text-2xl font-bold transition-all"
+          type="button"
+          disabled={disabled}
+          onClick={() => setDays((value) => Math.max(1, value - 1))}
+          className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-2xl font-semibold transition-colors hover:bg-muted/80 disabled:opacity-60"
         >
           −
         </button>
-        
-        <div className="text-4xl font-bold min-w-30 text-center">
-          {days} Days
-        </div>
-        
+
+        <div className="min-w-28 text-center text-3xl font-semibold">{days} Days</div>
+
         <button
-          onClick={handleIncrease}
-          className="w-12 h-12 flex items-center justify-center bg-gray-200 hover:bg-gray-300 rounded-lg text-2xl font-bold transition-all"
+          type="button"
+          disabled={disabled}
+          onClick={() => setDays((value) => value + 1)}
+          className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-2xl font-semibold transition-colors hover:bg-muted/80 disabled:opacity-60"
         >
           +
         </button>
       </div>
-      
+
       <Button
-        onClick={handleConfirm}
-        className="w-full bg-primary hover:bg-primary/90 text-white font-semibold rounded-lg"
+        onClick={() => onSelectedOption(`${days} Days`)}
+        disabled={disabled}
+        className="mt-5 w-full"
       >
         Confirm
       </Button>
     </div>
-  )
+  );
 }
 
-export default TripDurationUI
+export default TripDurationUI;

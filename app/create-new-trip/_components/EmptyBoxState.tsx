@@ -1,28 +1,33 @@
-import React from 'react'
-import { suggestions } from '@/app/_components/Hero'
+import React from "react";
+import { suggestions } from "@/app/_components/Hero";
 
-function EmptyBoxState({onSelectOption}: {onSelectOption: (option: string) => void}) {
+function EmptyBoxState({ onSelectOption }: { onSelectOption: (option: string) => void }) {
   return (
-    <div className="mt-7">
-        <h2 className="text-3xl font-bold text-center">Start Planning a <span className="text-primary">New Trip!</span></h2>
-        <p className="text-center text-muted-foreground mt-2">
-            Describe your ideal trip to create a personalized itinerary.
-        </p>
+    <div className="px-1 pt-2">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">New trip</p>
+      <h2 className="mt-2 text-3xl font-semibold tracking-tight">Where do you want to go?</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Start with a destination, or pick a prompt. I will only ask for the details that are still missing.
+      </p>
 
-        <div className="flex flex-wrap gap-5 justify-center pt-5 flex-col">
-            {suggestions.map((suggestion, index) => (
-                <div
-                  key={index} 
-                  onClick={() => onSelectOption(suggestion.prompt)}
-                  className="flex items-center gap-2 border border-border/80 rounded-xl p-3 cursor-pointer bg-background hover:border-primary hover:text-primary transition-all shadow-xs text-sm font-medium"
-                >
-                    {suggestion.icon}
-                    <span className="text-lg">{suggestion.title}</span>
-                </div>
-            ))}
-        </div>
+      <div className="mt-5 grid gap-3">
+        {suggestions.map((suggestion) => (
+          <button
+            key={suggestion.title}
+            type="button"
+            onClick={() => onSelectOption(suggestion.prompt)}
+            className="flex items-start gap-3 rounded-2xl border border-border/70 bg-card p-4 text-left transition-all hover:border-primary/40 hover:bg-primary/5"
+          >
+            <span className="mt-0.5 rounded-xl bg-primary/10 p-2">{suggestion.icon}</span>
+            <span>
+              <span className="block font-semibold">{suggestion.title}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{suggestion.prompt}</span>
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
-  )
+  );
 }
 
-export default EmptyBoxState
+export default EmptyBoxState;

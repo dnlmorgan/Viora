@@ -3,49 +3,60 @@ import { auth } from "@clerk/nextjs/server";
 import { completeWithFallback } from "@/lib/ai";
 import { protectAiRoute } from "@/lib/arcjet";
 import { parseJsonObject } from "@/lib/trip-utils";
+import type { ChatMessage } from "@/lib/trip-types";
+import {
+  extractSlotsFromMessages,
+  maybeBareDestination,
+  fillMissingSlots,
+  mergeSlots,
+  nextPlannerStep,
+  normalizeSlots,
+  slotsAreComplete,
+  slotsSummary,
+  type TripSlots,
+} from "@/lib/trip-slots";
 
-const PROMPT = `You are an AI Trip Planner Agent. Your goal is to help the user plan a trip by gathering information about their preferences step by step.
+const PROMPT = `You extract trip-planning details from a conversation.
 
-CRITICAL INSTRUCTIONS:
-1. EXTRACT information from the user's messages - do NOT re-ask for details already provided.
-2. Keep track of what information you have collected across the conversation.
-3. Only ask for MISSING details from this list:
-   - Starting location (source) -> set ui: null
-   - Destination city or country -> set ui: null
-   - Group size (Solo, Couple, Family, Friends) -> YOU MUST SET ui: "groupSize"
-   - Budget (Low, Medium, High) -> YOU MUST SET ui: "budget"
-   - Trip duration (number of days) -> YOU MUST SET ui: "tripDuration"
-   - Travel interests (e.g., adventure, sightseeing, food) -> set ui: null
-
-4. Ask only ONE question at a time for missing information.
-5. If asking about group size, you MUST set "ui": "groupSize".
-6. If asking about budget, you MUST set "ui": "budget".
-7. If asking about trip duration or number of days, you MUST set "ui": "tripDuration".
-8. ONLY set "ui": "final" when ALL required details (destination, duration, group size, budget) have been gathered and you are ready to create the final itinerary. Do NOT set ui: "final" while still asking for missing details.
-9. When ui is "final", keep "resp" to a short confirmation. Do NOT include the full itinerary in the chat reply.
-
-Always respond ONLY in strict JSON format:
+Return ONLY strict JSON:
 {
-  "resp": "Your conversational response text here",
-  "ui": "groupSize" | "budget" | "tripDuration" | "final" | null
-}`;
-
-function parseChatResponse(rawText: string) {
-  const parsed = parseJsonObject(rawText);
-  if (parsed && typeof parsed === "object" && "resp" in parsed) {
-    const record = parsed as { resp?: unknown; ui?: unknown };
-    if (typeof record.resp === "string" && record.resp.trim()) {
-      return {
-        resp: record.resp,
-        ui: typeof record.ui === "string" ? record.ui : null,
-      };
-    }
+  "resp": "short conversational reply",
+  "slots": {
+    "destination": "string or null",
+    "duration": "string or null",
+    "groupSize": "string or null",
+    "budget": "string or null",
+    "origin": "string or null",
+    "interests": "string or null"
   }
+}
 
-  return {
-    resp: rawText,
-    ui: null,
-  };
+Rules:
+- Read the whole conversation. Keep details the user already gave.
+- Do not invent a destination, duration, group size, or budget the user did not provide.
+- duration should look like "5 Days" when known.
+- groupSize should be Solo, Couple, Family, or Friends when known.
+- budget should be Low, Moderate, or High when known.
+- resp must be one short sentence. Do not ask a question in resp; the app asks the next question.
+- Do not include an itinerary.`;
+
+function parseModelSlots(rawText: string): { resp: string | null; slots: TripSlots } {
+  const parsed = parseJsonObject(rawText);
+  if (parsed && typeof parsed === "object") {
+    const record = parsed as { resp?: unknown; slots?: unknown };
+    return {
+      resp: typeof record.resp === "string" ? record.resp.trim() : null,
+      slots: normalizeSlots(record.slots),
+    };
+  }
+  return { resp: null, slots: normalizeSlots(null) };
+}
+
+function latestUserText(messages: ChatMessage[]) {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index]?.role === "user") return messages[index].content;
+  }
+  return "";
 }
 
 export async function POST(req: NextRequest) {
@@ -58,26 +69,58 @@ export async function POST(req: NextRequest) {
       {
         resp: "You have reached the planning limit for now. Please try again later.",
         ui: null,
+        slots: normalizeSlots(null),
       },
       { status: 429 },
     );
   }
 
-  const { messages } = await req.json();
+  const body = await req.json();
+  const messages = Array.isArray(body?.messages) ? (body.messages as ChatMessage[]) : [];
+  let slots = mergeSlots(normalizeSlots(body?.slots), extractSlotsFromMessages(messages));
+
+  if (!slots.destination) {
+    const bare = maybeBareDestination(latestUserText(messages));
+    if (bare) slots = { ...slots, destination: bare };
+  }
 
   try {
     const rawContent = await completeWithFallback({
       system: PROMPT,
-      messages,
-      temperature: 0.7,
+      messages: [
+        {
+          role: "user",
+          content: `Current known details:\n${slotsSummary(slots) || "None yet."}\n\nConversation:\n${messages
+            .map((message) => `${message.role}: ${message.content}`)
+            .join("\n")}`,
+        },
+      ],
+      temperature: 0.2,
     });
 
-    return NextResponse.json(parseChatResponse(rawContent));
+    const extracted = parseModelSlots(rawContent);
+    slots = fillMissingSlots(slots, extracted.slots);
   } catch (error) {
-    console.error("All AI models failed. Last error:", error);
-    return NextResponse.json({
-      resp: "Sorry, I could not generate a response right now due to high server traffic. Please try sending your message again!",
-      ui: null,
-    });
+    console.error("Slot extraction model failed:", error);
   }
+
+  const step = nextPlannerStep(slots);
+  const known = [
+    slots.destination,
+    slots.duration,
+    slots.groupSize,
+    slots.budget,
+  ].filter(Boolean);
+
+  const resp = slotsAreComplete(slots)
+    ? step.question
+    : known.length
+      ? `Got it${slots.destination ? ` — ${slots.destination}` : ""}${slots.duration ? `, ${slots.duration.toLowerCase()}` : ""}. ${step.question}`
+      : step.question;
+
+  return NextResponse.json({
+    resp,
+    ui: step.ui,
+    slots,
+  });
 }
