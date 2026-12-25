@@ -140,3 +140,26 @@
     @apply font-sans;
   }
 }
+
+.viora-map-marker {
+  background: transparent;
+  border: none;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  .trip-print-area {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

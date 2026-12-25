@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
-
-export const openai = new OpenAI({
-    baseURL: "https://openrouter.ai/api/v1",
-    apiKey: process.env.OPENROUTER_API_KEY,
-});
+import { auth } from "@clerk/nextjs/server";
+import { completeWithFallback } from "@/lib/ai";
+import { protectAiRoute } from "@/lib/arcjet";
+import { parseJsonObject } from "@/lib/trip-utils";
 
 const PROMPT = `You are an AI Trip Planner Agent. Your goal is to help the user plan a trip by gathering information about their preferences step by step.
 
@@ -24,46 +22,62 @@ CRITICAL INSTRUCTIONS:
 6. If asking about budget, you MUST set "ui": "budget".
 7. If asking about trip duration or number of days, you MUST set "ui": "tripDuration".
 8. ONLY set "ui": "final" when ALL required details (destination, duration, group size, budget) have been gathered and you are ready to create the final itinerary. Do NOT set ui: "final" while still asking for missing details.
+9. When ui is "final", keep "resp" to a short confirmation. Do NOT include the full itinerary in the chat reply.
 
-Always respond in strict JSON format:
+Always respond ONLY in strict JSON format:
 {
   "resp": "Your conversational response text here",
   "ui": "groupSize" | "budget" | "tripDuration" | "final" | null
 }`;
 
+function parseChatResponse(rawText: string) {
+  const parsed = parseJsonObject(rawText);
+  if (parsed && typeof parsed === "object" && "resp" in parsed) {
+    const record = parsed as { resp?: unknown; ui?: unknown };
+    if (typeof record.resp === "string" && record.resp.trim()) {
+      return {
+        resp: record.resp,
+        ui: typeof record.ui === "string" ? record.ui : null,
+      };
+    }
+  }
+
+  return {
+    resp: rawText,
+    ui: null,
+  };
+}
+
 export async function POST(req: NextRequest) {
-    const { messages } = await req.json();
+  const authObject = await auth();
+  const userId = authObject.userId ?? "anonymous";
+  const protection = await protectAiRoute(req, userId);
 
-    try {
-        const completion = await openai.chat.completions.create({
-            model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-            response_format: {type:'json_object'},
-            messages: [
-                {
-                    role: "system",
-                    content: PROMPT
-                },
-            ...messages
-            ],
-        });
+  if (!protection.allowed) {
+    return NextResponse.json(
+      {
+        resp: "You have reached the planning limit for now. Please try again later.",
+        ui: null,
+      },
+      { status: 429 },
+    );
+  }
 
-        const message = completion.choices[0]?.message;
-        const rawContent = message?.content ?? '{}';
+  const { messages } = await req.json();
 
-        try {
-            return NextResponse.json(JSON.parse(rawContent));
-        } catch {
-            return NextResponse.json({
-                resp: rawContent,
-                ui: null
-            });
-        }
-    }
-    catch (e) {
-        console.error('AI model request failed', e);
-        return NextResponse.json({
-            resp: 'Sorry, I could not generate a response right now. Please try again.',
-            ui: null
-        });
-    }
+  try {
+    const rawContent = await completeWithFallback({
+      system: PROMPT,
+      messages,
+      temperature: 0.7,
+    });
+
+    return NextResponse.json(parseChatResponse(rawContent));
+  } catch (error) {
+    console.error("All AI models failed. Last error:", error);
+    return NextResponse.json({
+      resp: "Sorry, I could not generate a response right now due to high server traffic. Please try sending your message again!",
+      ui: null,
+    });
+  }
 }

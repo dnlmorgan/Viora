@@ -1,32 +1,51 @@
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
-export const CreateNewUser=mutation({
-    args:{
-        name:v.string(),
-        email:v.string(),
-        imageUrl:v.string(),
-    },
-    handler:async(ctx,args)=>{
-        // if user already exists
-        const user=await ctx.db.query('UserTable')
-        .filter((q)=>q.eq(q.field('email'), args.email))
-        .collect();
+export const CreateNewUser = mutation({
+  args: {
+    name: v.string(),
+    email: v.string(),
+    imageUrl: v.string(),
+    clerkUserId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("UserTable")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .unique();
 
-        if(user?.length==0)
-        {
-            const userData={
-                name:args.name,
-                email:args.email,
-                imageUrl:args.imageUrl
-            }
-
-            // if user does not exist, create a new user
-            const result=await ctx.db.insert('UserTable',userData);
-            return userData;
-        }
-
-        return user[0];
-
+    if (!existing) {
+      const userData = {
+        name: args.name,
+        email: args.email,
+        imageUrl: args.imageUrl,
+        clerkUserId: args.clerkUserId,
+      };
+      const id = await ctx.db.insert("UserTable", userData);
+      return { _id: id, ...userData };
     }
-})
+
+    if (args.clerkUserId && existing.clerkUserId !== args.clerkUserId) {
+      await ctx.db.patch(existing._id, {
+        clerkUserId: args.clerkUserId,
+        name: args.name,
+        imageUrl: args.imageUrl,
+      });
+      return { ...existing, clerkUserId: args.clerkUserId, name: args.name, imageUrl: args.imageUrl };
+    }
+
+    return existing;
+  },
+});
+
+export const GetUserByEmail = query({
+  args: {
+    email: v.string(),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("UserTable")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .unique();
+  },
+});

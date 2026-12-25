@@ -9,12 +9,9 @@ export const metadata: Metadata = {
   title: "Viora - Your AI Travel Companion",
   description: "Plan smarter. Travel better. Anywhere, effortlessly.",
   icons: {
-    icon: [
-      { url: "/logo.png" },
-      { url: "/icon.png", type: "image/png" }
-    ],
-    shortcut: "/logo.png",
-    apple: "/logo.png",
+    icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
+    shortcut: "/logo.svg",
+    apple: "/logo.svg",
   },
 };
 

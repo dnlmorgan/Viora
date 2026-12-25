@@ -1,11 +1,50 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
 import { Carousel, Card } from "@/components/ui/apple-cards-carousel";
+import { Button } from "@/components/ui/button";
+
+function PlanTripButton({ destination }: { destination: string }) {
+  const router = useRouter();
+  const { user } = useUser();
+
+  return (
+    <Button
+      className="mt-6"
+      onClick={() => {
+        if (!user) {
+          router.push("/sign-in");
+          return;
+        }
+        const prompt = encodeURIComponent(
+          `Plan a trip to ${destination} with local highlights, food, and a realistic daily pace.`,
+        );
+        router.push(`/create-new-trip?prompt=${prompt}`);
+      }}
+    >
+      Plan this trip
+    </Button>
+  );
+}
 
 export function PopularCityList() {
   const cards = data.map((card, index) => (
-    <Card key={card.src} card={card} index={index} />
+    <Card
+      key={card.category}
+      card={{
+        ...card,
+        src: `https://picsum.photos/seed/${encodeURIComponent(card.category)}/1200/1600`,
+        content: (
+          <>
+            {card.content}
+            <PlanTripButton destination={card.category} />
+          </>
+        ),
+      }}
+      index={index}
+    />
   ));
 
   return (

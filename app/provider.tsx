@@ -2,6 +2,7 @@
 
 import React, { useContext, useEffect, useState } from 'react'
 import Header from './_components/Header'
+import Footer from './_components/Footer'
 import { useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { useUser } from '@clerk/nextjs';
@@ -29,6 +30,7 @@ function Provider({
         email,
         imageUrl,
         name,
+        clerkUserId: user?.id,
       });
       setUserDetails(result);
     };
@@ -38,9 +40,10 @@ function Provider({
 
   return (
     <UserDetailContext.Provider value={{userDetails, setUserDetails}}>
-    <div>
+    <div className="flex min-h-screen flex-col">
       <Header />
-      {children}
+      <main className="flex-1">{children}</main>
+      <Footer />
     </div>
     </UserDetailContext.Provider>
   );
