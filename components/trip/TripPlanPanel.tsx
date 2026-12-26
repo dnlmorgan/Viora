@@ -107,9 +107,11 @@ export function TripPlanPanel({
 
       <div className="space-y-6 p-4 md:p-6">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <p className="text-sm text-muted-foreground">
-            {tripPlan.interests || "Hotels, daily stops, and a map for this trip."}
-          </p>
+          {visibleInterests(tripPlan.interests) ? (
+            <p className="text-sm text-muted-foreground">{visibleInterests(tripPlan.interests)}</p>
+          ) : (
+            <span />
+          )}
           <div className="no-print flex flex-wrap gap-2">
             {tripId && (
               <Link href={`/view-trip/${tripId}`}>
@@ -151,9 +153,9 @@ export function TripPlanPanel({
             <span className="text-sm text-muted-foreground">Directions</span>
             {(
               [
-                ["walking", "Walk"],
                 ["driving", "Drive"],
                 ["transit", "Transit"],
+                ["walking", "Walk"],
               ] as Array<[TravelMode, string]>
             ).map(([mode, label]) => (
               <DayFilter
@@ -282,6 +284,12 @@ export function TripPlanPanel({
       </div>
     </div>
   );
+}
+
+function visibleInterests(interests?: string | null) {
+  const value = interests?.trim();
+  if (!value || /^(not specified|unknown|n\/a|none)$/i.test(value)) return null;
+  return value;
 }
 
 function tripOrigin(origin?: string | null) {

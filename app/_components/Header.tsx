@@ -54,7 +54,7 @@ function Header() {
   );
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur-xl">
+    <header className="no-print sticky top-0 z-50 border-b border-border/70 bg-background/95 backdrop-blur-xl">
       <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-90">
           <Image src="/logo.svg" alt="Viora logo" width={32} height={32} className="object-contain" priority />

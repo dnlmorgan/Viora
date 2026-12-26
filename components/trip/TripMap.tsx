@@ -22,7 +22,7 @@ export function TripMap({ markers }: { markers: MapMarker[] }) {
   }
 
   return (
-    <div className="h-72 overflow-hidden rounded-2xl border border-border/70 md:h-[26rem]">
+    <div className="relative z-0 isolate h-72 overflow-hidden rounded-2xl border border-border/70 md:h-[26rem]">
       <TripMapInner markers={markers} />
     </div>
   );

@@ -157,6 +157,10 @@
   border: none;
 }
 
+.leaflet-container {
+  z-index: 0;
+}
+
 .surface {
   border: 1px solid color-mix(in oklch, var(--border) 85%, transparent);
   background: var(--card);
@@ -178,5 +182,11 @@
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+  }
+
+  .planner-workspace,
+  .planner-itinerary {
+    height: auto !important;
+    overflow: visible !important;
   }
 }
