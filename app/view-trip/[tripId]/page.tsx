@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -32,7 +32,17 @@ export default function ViewTripPage({
   const updateTrip = useMutation(api.trips.UpdateTrip);
   const setTripPublic = useMutation(api.trips.SetTripPublic);
   const [refining, setRefining] = useState(false);
+  const [refineOpen, setRefineOpen] = useState(false);
   const [shareId, setShareId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!refineOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setRefineOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [refineOpen]);
 
   if (!isLoaded || trip === undefined) {
     return (
@@ -91,30 +101,42 @@ export default function ViewTripPage({
       });
     } catch (error) {
       console.error("Failed to refine trip", error);
+      throw error;
     } finally {
       setRefining(false);
     }
   };
 
   return (
-    <PageShell className="max-w-7xl py-8">
+    <PageShell className="py-8">
       <div className="no-print mb-5">
         <Link href="/my-trips" className="text-sm font-medium text-primary hover:underline">
           Back to My Trips
         </Link>
       </div>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(220px,28%)]">
-        <aside className="no-print z-10 lg:order-2 lg:sticky lg:top-20">
-          <TripRefineForm onRefine={handleRefine} refining={refining} />
-        </aside>
-        <div className="min-w-0 lg:order-1">
-          <TripPlanPanel
-            tripPlan={tripPlan}
-            shareId={shareId ?? (trip.isPublic ? trip.shareId : null)}
-            onShare={handleShare}
+      <TripPlanPanel
+        tripPlan={tripPlan}
+        shareId={shareId ?? (trip.isPublic ? trip.shareId : null)}
+        onShare={handleShare}
+        onRefineOpen={() => setRefineOpen(true)}
+      />
+      {refineOpen && (
+        <div className="no-print fixed inset-0 z-50">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/30"
+            aria-label="Close refine"
+            onClick={() => setRefineOpen(false)}
           />
+          <aside className="absolute inset-y-0 right-0 flex w-[min(22rem,92vw)] flex-col border-l border-border/70 bg-background shadow-xl lg:w-[min(22rem,30vw)]">
+            <TripRefineForm
+              onRefine={handleRefine}
+              refining={refining}
+              onClose={() => setRefineOpen(false)}
+            />
+          </aside>
         </div>
-      </div>
+      )}
     </PageShell>
   );
 }

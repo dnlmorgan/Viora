@@ -17,7 +17,6 @@ export default function CreateTripClient() {
   const [shareId, setShareId] = useState<string | null>(null);
   const [savingTrip, setSavingTrip] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [refining, setRefining] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [slots, setSlots] = useState<TripSlots>(EMPTY_SLOTS);
   const createTrip = useMutation(api.trips.CreateTrip);
@@ -66,7 +65,6 @@ export default function CreateTripClient() {
 
   const handleRefine = async (instruction: string) => {
     if (!tripPlan) return;
-    setRefining(true);
     try {
       const response = await fetch("/api/generate-trip", {
         method: "POST",
@@ -91,8 +89,6 @@ export default function CreateTripClient() {
     } catch (error) {
       console.error("Failed to refine trip", error);
       throw error;
-    } finally {
-      setRefining(false);
     }
   };
 
@@ -127,8 +123,6 @@ export default function CreateTripClient() {
               shareId={shareId}
               saving={savingTrip}
               onShare={handleShare}
-              onRefine={handleRefine}
-              refining={refining}
             />
           ) : (
             <TripPlanSkeleton

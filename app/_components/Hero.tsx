@@ -6,37 +6,14 @@ import { useUser } from "@clerk/nextjs";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Send } from "lucide-react";
-
-export const suggestions = [
-  {
-    title: "Banff in 5 days",
-    hint: "Mountains and outdoor days",
-    prompt:
-      "Create a 5-day itinerary for a scenic trip to Banff, Canada with outdoor activities and mountain views.",
-  },
-  {
-    title: "Weekend getaway",
-    hint: "Food and a slower pace",
-    prompt: "Give me 3 unique travel destinations for a relaxing weekend getaway with great food.",
-  },
-  {
-    title: "Kyoto hidden gems",
-    hint: "Temples and quiet streets",
-    prompt:
-      "Find off-the-beaten-path destinations in Kyoto, Japan including quiet temples and local street food spots.",
-  },
-  {
-    title: "Iceland adventure",
-    hint: "Glaciers and waterfalls",
-    prompt:
-      "Plan an action-packed 7-day adventure trip in Iceland featuring glaciers, waterfalls, and northern lights.",
-  },
-];
+import { useRotatingPlaceholder, useRotatingSuggestions } from "@/hooks/useRotatingTripIdeas";
 
 function Hero() {
   const [userInput, setUserInput] = useState("");
   const router = useRouter();
   const { user } = useUser();
+  const suggestions = useRotatingSuggestions(4);
+  const placeholder = useRotatingPlaceholder("hero");
 
   const startPlanning = (prompt: string) => {
     const encodedPrompt = encodeURIComponent(prompt.trim());
@@ -70,7 +47,7 @@ function Hero() {
 
           <div className="rounded-2xl border border-border bg-card p-2.5">
             <Textarea
-              placeholder="5 days in Tokyo for food, or a quiet weekend away..."
+              placeholder={placeholder}
               value={userInput}
               onChange={(e) => setUserInput(e.target.value)}
               onKeyDown={(event) => {

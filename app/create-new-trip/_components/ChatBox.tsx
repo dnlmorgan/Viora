@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Loader, Send } from "lucide-react";
 import axios from "axios";
 import EmptyBoxState from "./EmptyBoxState";
+import { useRotatingPlaceholder } from "@/hooks/useRotatingTripIdeas";
 import GroupSizeUI from "./GroupSizeUI";
 import BudgetUI from "./BudgetUI";
 import TripDurationUI from "./TripDurationUI";
@@ -63,6 +64,7 @@ function ChatBox({
   const bottomRef = useRef<HTMLDivElement>(null);
   const searchParams = useSearchParams();
   const router = useRouter();
+  const emptyPlaceholder = useRotatingPlaceholder("planner");
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -411,7 +413,7 @@ function ChatBox({
           <div className="mx-auto mt-4 w-full max-w-md">
             <div className="flex items-end gap-2 rounded-2xl border border-border bg-background p-2 transition-all focus-within:ring-2 focus-within:ring-primary/20">
               <Textarea
-                placeholder="Banff, Tokyo, or a weekend away..."
+                placeholder={emptyPlaceholder}
                 className="min-h-11 max-h-28 w-full resize-none border-none bg-transparent text-base shadow-none focus-visible:ring-0"
                 onChange={(event) => setUserInput(event.target.value ?? "")}
                 onKeyDown={handleKeyDown}

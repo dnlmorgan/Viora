@@ -1,7 +1,10 @@
-import React from "react";
-import { suggestions } from "@/app/_components/Hero";
+"use client";
+
+import { useRotatingSuggestions } from "@/hooks/useRotatingTripIdeas";
 
 function EmptyBoxState({ onSelectOption }: { onSelectOption: (option: string) => void }) {
+  const suggestions = useRotatingSuggestions(4);
+
   return (
     <div className="mx-auto flex w-full max-w-md flex-col justify-center py-6">
       <h2 className="text-center text-2xl font-semibold tracking-tight">Where do you want to go?</h2>

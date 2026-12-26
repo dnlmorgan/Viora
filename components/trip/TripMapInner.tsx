@@ -29,7 +29,16 @@ function FitBounds({ markers }: { markers: MapMarker[] }) {
   const map = useMap();
 
   useEffect(() => {
+    const syncSize = () => map.invalidateSize();
+    syncSize();
+    const observer = new ResizeObserver(syncSize);
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
+  useEffect(() => {
     if (markers.length === 0) return;
+    map.invalidateSize();
     const bounds = L.latLngBounds(
       markers.map((marker) => [marker.latitude, marker.longitude] as LatLng),
     );

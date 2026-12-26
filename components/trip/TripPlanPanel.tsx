@@ -2,9 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { MapPin, Printer, Share2 } from "lucide-react";
+import { MapPin, Printer, Share2, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { DestinationPhoto } from "@/components/trip/DestinationPhoto";
 import { PlaceImage } from "@/components/trip/PlaceImage";
 import { TripMap } from "@/components/trip/TripMap";
@@ -25,8 +24,7 @@ type TripPlanPanelProps = {
   readOnly?: boolean;
   saving?: boolean;
   onShare?: () => Promise<void> | void;
-  onRefine?: (instruction: string) => Promise<void> | void;
-  refining?: boolean;
+  onRefineOpen?: () => void;
 };
 
 export function TripPlanPanel({
@@ -37,12 +35,10 @@ export function TripPlanPanel({
   readOnly = false,
   saving = false,
   onShare,
-  onRefine,
-  refining = false,
+  onRefineOpen,
 }: TripPlanPanelProps) {
   const [selectedDay, setSelectedDay] = useState<number | "all">("all");
   const [travelMode, setTravelMode] = useState<TravelMode>("walking");
-  const [refineText, setRefineText] = useState("");
   const [copied, setCopied] = useState(false);
 
   const markers = useMemo(
@@ -106,29 +102,28 @@ export function TripPlanPanel({
       </div>
 
       <div className="space-y-6 p-4 md:p-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          {visibleInterests(tripPlan.interests) ? (
-            <p className="text-sm text-muted-foreground">{visibleInterests(tripPlan.interests)}</p>
-          ) : (
-            <span />
+        <div className="no-print flex flex-wrap justify-end gap-2">
+          {tripId && (
+            <Link href={`/view-trip/${tripId}`}>
+              <Button>View trip</Button>
+            </Link>
           )}
-          <div className="no-print flex flex-wrap gap-2">
-            {tripId && (
-              <Link href={`/view-trip/${tripId}`}>
-                <Button>View trip</Button>
-              </Link>
-            )}
-            <Button variant="outline" onClick={() => window.print()}>
-              <Printer className="h-4 w-4" />
-              Print
+          {onRefineOpen && (
+            <Button variant="outline" onClick={onRefineOpen}>
+              <SlidersHorizontal className="h-4 w-4" />
+              Refine
             </Button>
-            {!readOnly && (onShare || shareId) && (
-              <Button variant="outline" onClick={() => void handleShare()} disabled={saving}>
-                <Share2 className="h-4 w-4" />
-                {copied ? "Link copied" : "Share"}
-              </Button>
-            )}
-          </div>
+          )}
+          <Button variant="outline" onClick={() => window.print()}>
+            <Printer className="h-4 w-4" />
+            Print
+          </Button>
+          {!readOnly && (onShare || shareId) && (
+            <Button variant="outline" onClick={() => void handleShare()} disabled={saving}>
+              <Share2 className="h-4 w-4" />
+              {copied ? "Link copied" : "Share"}
+            </Button>
+          )}
         </div>
 
         <TripMap markers={markers} />
@@ -258,38 +253,9 @@ export function TripPlanPanel({
             </article>
           ))}
         </section>
-
-        {!readOnly && onRefine && (
-          <section className="no-print space-y-3">
-            <h3 className="font-semibold">Refine this trip</h3>
-            <Textarea
-              value={refineText}
-              onChange={(event) => setRefineText(event.target.value)}
-              placeholder="Add more food stops and keep day 2 lighter."
-              className="min-h-20 bg-background"
-            />
-            <Button
-              disabled={refining || !refineText.trim()}
-              onClick={() => {
-                const instruction = refineText.trim();
-                if (!instruction) return;
-                void Promise.resolve(onRefine(instruction)).catch(() => undefined);
-                setRefineText("");
-              }}
-            >
-              {refining ? "Updating itinerary..." : "Update itinerary"}
-            </Button>
-          </section>
-        )}
       </div>
     </div>
   );
-}
-
-function visibleInterests(interests?: string | null) {
-  const value = interests?.trim();
-  if (!value || /^(not specified|unknown|n\/a|none)$/i.test(value)) return null;
-  return value;
 }
 
 function tripOrigin(origin?: string | null) {
