@@ -100,11 +100,11 @@ export default function CreateTripClient() {
     <div
       className={`mx-auto transition-all duration-500 ease-out ${
         showWorkspace
-          ? "grid max-w-6xl grid-cols-1 gap-5 p-4 lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)] lg:p-6"
+          ? "planner-workspace grid h-[calc(100dvh-3.5rem)] max-w-6xl grid-cols-1 grid-rows-[minmax(220px,38%)_minmax(0,1fr)] gap-4 overflow-hidden p-3 lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-1 lg:gap-5 lg:p-5"
           : "flex max-w-xl flex-col px-4 py-6 lg:py-10"
       }`}
     >
-      <div className="no-print min-w-0">
+      <div className="no-print min-h-0 min-w-0">
         <Suspense fallback={null}>
           <ChatBox
             onTripGenerated={handleTripGenerated}
@@ -114,11 +114,12 @@ export default function CreateTripClient() {
             tripId={tripId}
             savingTrip={savingTrip}
             tripReady={Boolean(tripPlan)}
+            fill={showWorkspace}
           />
         </Suspense>
       </div>
       {showWorkspace && (
-        <div className="min-w-0 animate-in fade-in slide-in-from-right-4 duration-500">
+        <div className="planner-itinerary min-h-0 min-w-0 overflow-y-auto overscroll-contain animate-in fade-in slide-in-from-right-4 duration-500">
           {tripPlan ? (
             <TripPlanPanel
               tripPlan={tripPlan}
@@ -130,7 +131,12 @@ export default function CreateTripClient() {
               refining={refining}
             />
           ) : (
-            <TripPlanSkeleton destination={slots.destination} duration={slots.duration} />
+            <TripPlanSkeleton
+              destination={slots.destination}
+              duration={slots.duration}
+              budget={slots.budget}
+              groupSize={slots.groupSize}
+            />
           )}
         </div>
       )}

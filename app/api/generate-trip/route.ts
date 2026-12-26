@@ -36,7 +36,8 @@ const DESTINATION_COORDS: Array<{ match: string; coords: GeoCoordinates }> = [
 ];
 
 const geocodeCache = new Map<string, GeoCoordinates | null>();
-let lastGeocodeAt = 0;
+
+export const maxDuration = 60;
 
 const GENERATE_PROMPT = `You are Viora, an expert AI travel planner. Using the conversation and any extra instructions, create a complete, realistic trip plan.
 
@@ -54,7 +55,6 @@ Return ONLY strict JSON with this shape:
         "hotel_name": "string",
         "hotel_address": "string",
         "price_per_night": "string",
-        "hotel_image_url": "string",
         "geo_coordinates": { "latitude": number, "longitude": number },
         "rating": number,
         "description": "string"
@@ -69,7 +69,6 @@ Return ONLY strict JSON with this shape:
           {
             "place_name": "string",
             "place_details": "string",
-            "place_image_url": "string",
             "geo_coordinates": { "latitude": number, "longitude": number },
             "place_address": "string",
             "ticket_pricing": "string",
@@ -97,9 +96,9 @@ Rules:
   - best_time_to_visit like "Morning", "Afternoon", or "Evening"
   - best_time_to_visit_day like "Morning to evening"
   - day_plan as one short sentence
-  - place_details and hotel description as one or two short sentences
-- Leave image URLs as empty strings. Photos are added after generation.
-- Do not wrap the JSON in markdown.`;
+  - place_details and hotel description as one short sentence
+- Omit hotel_image_url and place_image_url. Photos are added after generation.
+- Return compact JSON with no markdown and no extra whitespace.`;
 
 function localDestinationCoords(destination: string): GeoCoordinates | null {
   const value = destination.toLowerCase();
@@ -111,20 +110,14 @@ async function geocodePlace(query: string): Promise<GeoCoordinates | null> {
   if (!key) return null;
   if (geocodeCache.has(key)) return geocodeCache.get(key) ?? null;
 
-  const waitMs = Math.max(0, 1100 - (Date.now() - lastGeocodeAt));
-  if (waitMs > 0) {
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
-  }
-
   try {
-    lastGeocodeAt = Date.now();
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
     const response = await fetch(url, {
       headers: {
-        "User-Agent": "VioraTripPlanner/1.0 (local development)",
+        "User-Agent": "VioraTripPlanner/1.0 (https://vioratravel.vercel.app)",
         Accept: "application/json",
       },
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(1800),
       next: { revalidate: 86400 },
     });
 
@@ -162,46 +155,17 @@ function applyDestinationFallback(plan: TripPlan, destinationCoords: GeoCoordina
 }
 
 async function fillMissingCoordinates(plan: TripPlan): Promise<TripPlan> {
-  const missingHotels = plan.hotels.filter((hotel) => !isValidCoordinate(hotel.geo_coordinates));
-  const missingActivities = plan.itinerary.flatMap((day) =>
-    day.activities.filter((activity) => !isValidCoordinate(activity.geo_coordinates)),
-  );
-
-  if (missingHotels.length === 0 && missingActivities.length === 0) {
-    return plan;
-  }
-
-  const destinationHint = plan.destination;
-  const localCoords = localDestinationCoords(destinationHint);
-  const startedAt = Date.now();
-  const budgetMs = 3500;
-
-  for (const hotel of missingHotels) {
-    if (Date.now() - startedAt > budgetMs) break;
-    const coords = await geocodePlace(`${hotel.hotel_name}, ${hotel.hotel_address}, ${destinationHint}`);
-    if (coords) hotel.geo_coordinates = coords;
-  }
-
-  for (const activity of missingActivities) {
-    if (!isValidCoordinate(activity.geo_coordinates) && Date.now() - startedAt <= budgetMs) {
-      const coords = await geocodePlace(
-        `${activity.place_name}, ${activity.place_address}, ${destinationHint}`,
-      );
-      if (coords) activity.geo_coordinates = coords;
-    }
-  }
-
   const stillMissing =
     plan.hotels.some((hotel) => !isValidCoordinate(hotel.geo_coordinates)) ||
     plan.itinerary.some((day) =>
       day.activities.some((activity) => !isValidCoordinate(activity.geo_coordinates)),
     );
 
-  if (stillMissing) {
-    const destinationCoords = localCoords ?? (await geocodePlace(destinationHint));
-    if (destinationCoords) applyDestinationFallback(plan, destinationCoords);
-  }
+  if (!stillMissing) return plan;
 
+  const destinationCoords =
+    localDestinationCoords(plan.destination) ?? (await geocodePlace(plan.destination));
+  if (destinationCoords) applyDestinationFallback(plan, destinationCoords);
   return plan;
 }
 
@@ -240,36 +204,22 @@ export async function POST(req: NextRequest) {
       .filter(Boolean)
       .join("\n\n");
 
-    let lastError: unknown = null;
+    const rawContent = await completeWithFallback({
+      system: GENERATE_PROMPT,
+      messages: [{ role: "user", content: userPrompt }],
+      temperature: 0.3,
+      maxTokens: 2800,
+      timeoutMs: 35000,
+      accept: (text) => isValidTripPlan(normalizeTripPlan(parseJsonObject(text))),
+    });
 
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        const rawContent = await completeWithFallback({
-          system: GENERATE_PROMPT,
-          messages: [{ role: "user", content: userPrompt }],
-          temperature: 0.4,
-          maxTokens: 8000,
-        });
-
-        const parsed = parseJsonObject(rawContent);
-        const normalized = normalizeTripPlan(parsed);
-        if (!isValidTripPlan(normalized)) {
-          lastError = new Error("Model returned an incomplete trip plan");
-          continue;
-        }
-
-        const withCoordinates = await fillMissingCoordinates(normalized);
-        return NextResponse.json({ trip_plan: withCoordinates });
-      } catch (error) {
-        lastError = error;
-      }
+    const normalized = normalizeTripPlan(parseJsonObject(rawContent));
+    if (!isValidTripPlan(normalized)) {
+      throw new Error("Model returned an incomplete trip plan");
     }
 
-    console.error("Trip generation failed:", lastError);
-    return NextResponse.json(
-      { error: "Could not generate a structured trip plan. Please try again." },
-      { status: 502 },
-    );
+    const withCoordinates = await fillMissingCoordinates(normalized);
+    return NextResponse.json({ trip_plan: withCoordinates });
   } catch (error) {
     console.error("Trip generation request failed:", error);
     return NextResponse.json(

@@ -13,6 +13,8 @@ import {
   type TripSlots,
 } from "@/lib/trip-slots";
 
+export const maxDuration = 30;
+
 const PROMPT = `You extract trip-planning details from a conversation.
 
 Return ONLY strict JSON:
@@ -83,6 +85,7 @@ export async function POST(req: NextRequest) {
         ],
         temperature: 0.2,
         maxTokens: 300,
+        timeoutMs: 10000,
       });
 
       const extracted = parseModelSlots(rawContent);

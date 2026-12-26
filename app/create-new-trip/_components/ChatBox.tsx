@@ -31,6 +31,7 @@ type ChatBoxProps = {
   tripId?: string | null;
   savingTrip?: boolean;
   tripReady?: boolean;
+  fill?: boolean;
 };
 
 const SLOT_LABELS: Array<{ key: keyof TripSlots; label: string }> = [
@@ -48,6 +49,7 @@ function ChatBox({
   tripId,
   savingTrip,
   tripReady = false,
+  fill = false,
 }: ChatBoxProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [userInput, setUserInput] = useState<string>("");
@@ -370,9 +372,9 @@ function ChatBox({
 
   return (
     <div
-      className={`flex h-[calc(100vh-6.5rem)] flex-col ${
-        isEmpty ? "" : "rounded-2xl border border-border/70 bg-card"
-      }`}
+      className={`flex flex-col ${
+        fill ? "h-full min-h-0" : "h-[calc(100vh-6.5rem)]"
+      } ${isEmpty ? "" : "rounded-2xl border border-border/70 bg-card"}`}
     >
       {!isEmpty && (
         <div className="border-b border-border/60 px-5 py-4">
@@ -428,7 +430,7 @@ function ChatBox({
           </div>
         </div>
       )}
-      <section className={`${isEmpty ? "hidden" : "flex-1 space-y-4 overflow-y-auto px-4 py-4"}`}>
+      <section className={`${isEmpty ? "hidden" : "min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4"}`}>
         {messages.map((msg: ChatMessage, index) => {
           const nextMessage = messages[index + 1];
           const hasUserResponseFollowing = nextMessage?.role === "user";
