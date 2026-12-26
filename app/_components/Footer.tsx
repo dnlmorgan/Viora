@@ -9,12 +9,6 @@ export default function Footer() {
           <Link href="/" className="hover:text-foreground">
             Home
           </Link>
-          <Link href="/pricing" className="hover:text-foreground">
-            Pricing
-          </Link>
-          <Link href="/contact" className="hover:text-foreground">
-            Contact
-          </Link>
           <Link href="/my-trips" className="hover:text-foreground">
             My Trips
           </Link>

@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { completeWithFallback } from "@/lib/ai";
-import { protectAiRoute } from "@/lib/arcjet";
 import {
   isValidCoordinate,
   isValidTripPlan,
@@ -170,17 +168,6 @@ async function fillMissingCoordinates(plan: TripPlan): Promise<TripPlan> {
 }
 
 export async function POST(req: NextRequest) {
-  const authObject = await auth();
-  const userId = authObject.userId ?? "anonymous";
-  const protection = await protectAiRoute(req, userId);
-
-  if (!protection.allowed) {
-    return NextResponse.json(
-      { error: "Too many trip generations. Please try again later." },
-      { status: 429 },
-    );
-  }
-
   try {
     const body = await req.json();
     const messages = Array.isArray(body?.messages) ? body.messages : [];

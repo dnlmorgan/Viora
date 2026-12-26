@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { completeWithFallback } from "@/lib/ai";
-import { protectAiRoute } from "@/lib/arcjet";
 import { parseJsonObject } from "@/lib/trip-utils";
 import type { ChatMessage } from "@/lib/trip-types";
 import {
@@ -52,21 +50,6 @@ function parseModelSlots(rawText: string): { resp: string | null; slots: TripSlo
 }
 
 export async function POST(req: NextRequest) {
-  const authObject = await auth();
-  const userId = authObject.userId ?? "anonymous";
-  const protection = await protectAiRoute(req, userId);
-
-  if (!protection.allowed) {
-    return NextResponse.json(
-      {
-        resp: "You have reached the planning limit for now. Please try again later.",
-        ui: null,
-        slots: normalizeSlots(null),
-      },
-      { status: 429 },
-    );
-  }
-
   const body = await req.json();
   const messages = Array.isArray(body?.messages) ? (body.messages as ChatMessage[]) : [];
   let slots = resolveLocalSlots(messages, normalizeSlots(body?.slots));

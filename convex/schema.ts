@@ -51,7 +51,6 @@ export default defineSchema({
     imageUrl: v.string(),
     email: v.string(),
     clerkUserId: v.optional(v.string()),
-    subscription: v.optional(v.string()),
   })
     .index("by_email", ["email"])
     .index("by_clerk_id", ["clerkUserId"]),

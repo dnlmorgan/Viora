@@ -7,8 +7,6 @@ const isPublicRoute = (pathname: string) =>
   publicRoutes.includes(pathname) ||
   pathname.startsWith('/sign-in/') ||
   pathname.startsWith('/sign-up/') ||
-  pathname.startsWith('/pricing') ||
-  pathname.startsWith('/contact') ||
   pathname.startsWith('/share') ||
   pathname.startsWith('/api/place-photo');
 
